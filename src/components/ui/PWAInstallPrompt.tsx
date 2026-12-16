@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Download, X, Share } from 'lucide-react'
+import { ENGAGEMENT_EVENT, hasEngaged } from './AppReviewPrompt'
 
 export default function PWAInstallPrompt() {
   const [showPrompt, setShowPrompt] = useState(false)
@@ -8,42 +9,42 @@ export default function PWAInstallPrompt() {
   const [isIOS, setIsIOS] = useState(false)
 
   useEffect(() => {
-    // Check if dismissed
-    if (localStorage.getItem('pwa_prompt_dismissed')) {
-      return
-    }
+    if (localStorage.getItem('pwa_prompt_dismissed')) return
 
-    // Check if already in standalone (installed)
+    // Already installed
     if (window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone) {
       return
     }
 
-    // Detect iOS Safari
-    const userAgent = window.navigator.userAgent.toLowerCase()
-    const isIosDevice = /iphone|ipad|ipod/.test(userAgent)
-    if (isIosDevice) {
-      setIsIOS(true)
-      // Delay before showing to not be too aggressive
-      const timer = setTimeout(() => {
-        setShowPrompt(true)
-      }, 5000)
-      return () => clearTimeout(timer)
+    const isIosDevice = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase())
+    setIsIOS(isIosDevice)
+
+    // Never ask a first-time visitor to install before they have seen
+    // anything they like. Wait for a return visit, an add-to-cart or a few
+    // product views, then show it a few seconds later.
+    let installAvailable = isIosDevice
+    let timer: number | undefined
+    const maybeShow = () => {
+      if (!installAvailable || timer !== undefined || !hasEngaged()) return
+      timer = window.setTimeout(() => setShowPrompt(true), 4000)
     }
 
-    // Listen for native install prompt (Android/Desktop Chrome)
+    // Native install prompt (Android / desktop Chrome)
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e)
-      // Wait a moment before showing
-      setTimeout(() => {
-        setShowPrompt(true)
-      }, 3000)
+      installAvailable = true
+      maybeShow()
     }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    window.addEventListener(ENGAGEMENT_EVENT, maybeShow)
+    maybeShow()
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+      window.removeEventListener(ENGAGEMENT_EVENT, maybeShow)
+      if (timer !== undefined) window.clearTimeout(timer)
     }
   }, [])
 
@@ -77,6 +78,7 @@ export default function PWAInstallPrompt() {
         >
           <button
             onClick={handleDismiss}
+            aria-label="Dismiss"
             className="absolute top-3 right-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
           >
             <X size={20} />

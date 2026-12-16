@@ -25,8 +25,17 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     if (localStorage.getItem(THEME_HINT_KEY) === 'true') return
-    const timer = window.setTimeout(() => setShowHint(true), 900)
-    return () => window.clearTimeout(timer)
+    // Show the hint once, briefly, then never again: it covers the search
+    // bar on phones, so it must not follow the visitor from page to page.
+    const showTimer = window.setTimeout(() => {
+      localStorage.setItem(THEME_HINT_KEY, 'true')
+      setShowHint(true)
+    }, 2500)
+    const hideTimer = window.setTimeout(() => setShowHint(false), 2500 + 4500)
+    return () => {
+      window.clearTimeout(showTimer)
+      window.clearTimeout(hideTimer)
+    }
   }, [])
 
   const themeLabels: Record<string, string> = {

@@ -767,9 +767,9 @@ export default function ProductDetail() {
                     type="button"
                     onClick={handleWhatsAppOrder}
                     whileTap={{ scale: 0.98 }}
-                    className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-sm transition-all"
+                    className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl font-semibold text-sm border border-dark-800/15 dark:border-white/15 bg-transparent text-dark-800 dark:text-white hover:bg-dark-800/[0.04] dark:hover:bg-white/[0.06] active:bg-dark-800/[0.08] transition-colors"
                   >
-                    <WhatsappLogo size={19} weight="fill" />
+                    <WhatsappLogo size={19} weight="fill" className="text-emerald-600 dark:text-emerald-400" />
                     <span>Order via WhatsApp</span>
                   </motion.button>
                 </div>
@@ -836,10 +836,10 @@ export default function ProductDetail() {
           <button
             type="button"
             onClick={handleShare}
-            className="mt-3 flex items-center justify-center gap-2 py-2.5 rounded-2xl text-sm font-medium text-brand-400 hover:bg-brand-400/10 border border-brand-400/30 transition-colors"
+            className="mt-3 self-start inline-flex items-center gap-2 px-2 py-2 -ml-2 rounded-xl text-sm font-medium text-dark-800/70 dark:text-white/70 hover:text-dark-800 dark:hover:text-white hover:bg-dark-800/[0.04] dark:hover:bg-white/[0.06] transition-colors"
           >
             <ShareNetwork size={16} weight="duotone" />
-            Share this product
+            Share
           </button>
         </div>
       </div>
