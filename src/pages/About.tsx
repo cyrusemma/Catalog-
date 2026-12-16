@@ -17,6 +17,7 @@ import {
 import SEOHead from '../components/layout/SEOHead'
 import { useStoreSettings } from '../hooks/useStoreSettings'
 import { useCustomPage } from '../hooks/useCms'
+import { sanitizeHtml } from '../lib/sanitizeHtml'
 
 export default function About() {
   const settings = useStoreSettings()
@@ -126,7 +127,7 @@ export default function About() {
             )}
             <div 
               className="prose prose-brand dark:prose-invert max-w-none leading-relaxed text-dark-800/80 dark:text-white/80"
-              dangerouslySetInnerHTML={{ __html: pageData.content_html }} 
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData.content_html) }} 
             />
           </div>
         ) : (

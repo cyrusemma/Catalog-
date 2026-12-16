@@ -15,6 +15,7 @@ import { useBlogPost, useBlogPosts } from '../hooks/useCms'
 import SEOHead from '../components/layout/SEOHead'
 import Breadcrumbs from '../components/ui/Breadcrumbs'
 import { toast } from 'sonner'
+import { sanitizeHtml } from '../lib/sanitizeHtml'
 
 
 function calculateReadingTime(html: string): number {
@@ -226,7 +227,7 @@ export default function BlogPost() {
         {/* Article Body Content */}
         <div 
           className="prose prose-brand dark:prose-invert max-w-none text-base sm:text-lg leading-relaxed text-dark-800/80 dark:text-white/80 py-4"
-          dangerouslySetInnerHTML={{ __html: post.content_html }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content_html) }}
         />
 
         {/* Article Footer Share CTA */}

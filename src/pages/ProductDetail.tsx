@@ -23,6 +23,7 @@ import { trackProductView, trackCartInteraction } from '../components/ui/AppRevi
 import { useStoreContext } from '../contexts/StoreContext'
 import { toast } from 'sonner'
 import type { ProductVariant } from '../types'
+import { sanitizeHtml } from '../lib/sanitizeHtml'
 
 export default function ProductDetail() {
   const settings = useStoreSettings()
@@ -663,7 +664,7 @@ export default function ProductDetail() {
           {product.description && (
             <div 
               className="text-dark-800/70 dark:text-white/60 text-sm leading-relaxed mb-6 [&>p]:mb-3 [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-3 [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-3 [&_a]:text-brand-400 hover:[&_a]:text-brand-500 [&_a]:underline"
-              dangerouslySetInnerHTML={{ __html: product.description }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(product.description) }}
             />
           )}
 
