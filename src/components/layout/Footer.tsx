@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { DATA_BUNDLES_URL } from '../../lib/externalLinks'
 import {
   Storefront,
   InstagramLogo,
@@ -165,6 +166,14 @@ export default function Footer() {
                   {label}
                 </Link>
               ))}
+              <a
+                href={DATA_BUNDLES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[13px] font-medium text-dark-800/50 dark:text-white/42 hover:text-dark-800 dark:hover:text-white transition-colors"
+              >
+                Data bundles
+              </a>
             </div>
 
             <div className="flex flex-col gap-2.5">

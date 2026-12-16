@@ -1,7 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
-  CaretRight,
   Images,
   MagnifyingGlass,
   ShoppingBagOpen,
@@ -86,10 +85,7 @@ export default function Home() {
   })
 
   const previewStoreIsReal = !!realApprovedStore
-  const previewStoreName = realApprovedStore?.name || storeName || 'Merchant Store'
   const previewStoreSlug = realApprovedStore?.slug || 'merchant-store'
-  const previewStoreTagline = realApprovedStore?.tagline || realApprovedStore?.business_category || 'Handcrafted & Curated Catalog'
-  const previewStoreLogo = realApprovedStore?.logo_url || settings.logo_url || null
 
   const previewProducts = useMemo(() => {
     if (realApprovedStore?.id) {
@@ -387,7 +383,7 @@ export default function Home() {
         </div>
       </motion.section>
 
-      {/* ── Compact Seller Hero & Credible Store Preview ─────────────────── */}
+      {/* ── Shopper hero: what the site sells, and a live product preview ──── */}
       <motion.section
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
@@ -402,52 +398,28 @@ export default function Home() {
           <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
             {/* Left Column: Headline, concise support copy, clear CTAs */}
             <div className="w-full min-w-0 lg:col-span-7 text-center lg:text-left space-y-3 sm:space-y-4">
-              <div className="flex justify-center lg:justify-start">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-400/10 dark:bg-white/10 text-brand-600 dark:text-brand-300 border border-brand-400/20 dark:border-white/15 text-[11px] font-bold uppercase tracking-wider">
-                  <Storefront size={13} weight="fill" /> Zero Commission
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl lg:text-4xl font-display font-bold tracking-tight text-dark-800 dark:text-white leading-snug sm:leading-tight break-words max-w-lg mx-auto lg:mx-0">
-                Launch your online store &amp; receive orders straight to WhatsApp
+              <h2 className="text-2xl sm:text-3xl lg:text-5xl font-display font-bold tracking-tight text-dark-800 dark:text-white leading-tight break-words max-w-xl mx-auto lg:mx-0">
+                Shop local stores, order straight on WhatsApp
               </h2>
 
-              <p className="text-xs sm:text-sm lg:text-base text-dark-800/70 dark:text-white/70 font-normal leading-relaxed max-w-md mx-auto lg:mx-0 break-words">
-                Share your custom catalog link, manage products easily, and accept customer orders with zero platform fee.
+              <p className="text-sm lg:text-base text-dark-800/70 dark:text-white/70 font-normal leading-relaxed max-w-md mx-auto lg:mx-0 break-words">
+                Browse products from independent sellers, add what you like to your cart, and send your order to the seller in one message.
               </p>
 
               {/* CTAs */}
               <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 justify-center lg:justify-start">
                 <Link
-                  to="/sell"
-                  className="w-full sm:w-auto px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl bg-brand-400 hover:bg-brand-500 active:bg-brand-600 text-white font-bold text-sm transition-all shadow-sm flex items-center justify-center gap-2"
-                >
-                  <Storefront size={18} weight="fill" />
-                  <span>Open your store</span>
-                  <ArrowRight size={15} weight="bold" />
-                </Link>
-
-                <Link
                   to="/shop"
-                  className="w-full sm:w-auto px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border border-dark-800/15 dark:border-white/15 hover:border-brand-400/40 hover:bg-brand-400/5 text-dark-800 dark:text-white font-semibold text-sm transition-all flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-brand-400 hover:bg-brand-500 active:bg-brand-600 text-white font-bold text-sm transition-colors shadow-sm flex items-center justify-center gap-2"
                 >
-                  <span>Explore shops</span>
-                  <CaretRight size={15} />
+                  <ShoppingBagOpen size={18} weight="fill" />
+                  <span>Start shopping</span>
                 </Link>
 
-                <a
-                  href="https://prodigimart.online/shop/cyrus-needhub"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border border-brand-400/30 bg-brand-400/5 hover:bg-brand-400/10 text-brand-700 dark:text-brand-300 font-semibold text-sm transition-all flex items-center justify-center gap-2"
-                >
-                  <ShoppingBagOpen size={17} weight="duotone" />
-                  <span>Buy Data</span>
-                </a>
               </div>
             </div>
 
-            {/* Right Column: Swipeable storefront gallery */}
+            {/* Right Column: swipeable product preview */}
             <div className="w-full min-w-0 lg:col-span-5">
               <div
                 className="relative w-full max-w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-cream-200 dark:border-white/10 bg-white/95 dark:bg-dark-800/95 shadow-md"
@@ -473,40 +445,12 @@ export default function Home() {
                     </div>
                   ))}
 
-                  <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3 sm:p-4">
-                    <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/20 px-2.5 py-1.5 backdrop-blur-sm">
-                      <Storefront size={12} className="text-white" />
-                      <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/80">
-                        {previewStoreIsReal ? 'Storefront' : 'Preview'}
-                      </span>
-                    </div>
-                    <span className="rounded-full border border-white/15 bg-black/20 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/80 backdrop-blur-sm">
-                      {heroProductIndex + 1}/{heroProductsDisplay.length}
-                    </span>
-                  </div>
-
                   <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                    <div className="mb-3 flex items-center gap-2.5 min-w-0">
-                      {previewStoreLogo ? (
-                        <img
-                          src={previewStoreLogo}
-                          alt={previewStoreName}
-                          className="h-9 w-9 rounded-xl border border-white/20 object-cover bg-white/10 shadow-sm"
-                        />
-                      ) : (
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-sm font-bold text-white">
-                          {previewStoreName.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[10px] uppercase tracking-[0.2em] text-white/70">{previewStoreName}</p>
-                        <p className="truncate text-xs text-white/80">{previewStoreTagline}</p>
-                      </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-white/10 bg-black/20 p-3 backdrop-blur-sm">
-                      <p className="text-[10px] uppercase tracking-[0.2em] text-white/65">Featured</p>
-                      <div className="mt-1 flex items-end justify-between gap-3">
+                    <Link
+                      to={activeHeroProduct?.id ? `/product/${activeHeroProduct.id}` : '/shop'}
+                      className="block rounded-2xl border border-white/10 bg-black/25 p-3 backdrop-blur-sm hover:bg-black/35 transition-colors"
+                    >
+                      <div className="flex items-end justify-between gap-3">
                         <div className="min-w-0">
                           <h3 className="truncate text-base font-semibold text-white sm:text-lg">
                             {activeHeroProduct?.title || 'Your catalog'}
@@ -519,16 +463,11 @@ export default function Home() {
                           {activeHeroProduct ? formatPrice(activeHeroProduct.selling_price || 0) : formatPrice(0)}
                         </p>
                       </div>
-                    </div>
+                    </Link>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-cream-200/80 bg-white/90 px-3 py-2.5 dark:border-white/10 dark:bg-dark-900/80 sm:px-4">
-                  <div className="flex items-center gap-1.5 min-w-0 overflow-hidden font-mono text-[10px] text-dark-800/60 dark:text-white/50">
-                    <Storefront size={12} className="text-brand-400 shrink-0" />
-                    <span className="truncate">ccatalog.store/s/{previewStoreSlug}</span>
-                  </div>
-
+                <div className="flex items-center justify-center gap-2 border-t border-cream-200/80 bg-white/90 px-3 py-2.5 dark:border-white/10 dark:bg-dark-900/80 sm:px-4">
                   <div className="flex items-center gap-1.5">
                     {heroProductsDisplay.map((_, index) => (
                       <button
@@ -711,50 +650,41 @@ export default function Home() {
         </section>
       )}
 
-      {/* Buy Data Promo Banner */}
+      {/* ── For sellers: open your own store ─────────────────────────────── */}
       <motion.section
         initial={reduceMotion ? false : { opacity: 0, y: 24 }}
         whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        className="py-6 sm:py-10"
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        className="py-8 sm:py-14"
       >
         <div className="max-w-7xl mx-auto px-4">
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-[2rem] bg-gradient-to-br from-[#0a1628] via-[#0d1f3c] to-[#081020] border border-blue-500/20 p-6 sm:p-10 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6 sm:gap-10">
-
-            {/* Animated glow blobs */}
-            <div className="absolute -top-16 -left-16 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl pointer-events-none animate-pulse" />
-            <div className="absolute -bottom-16 -right-16 w-64 h-64 bg-cyan-400/15 rounded-full blur-3xl pointer-events-none" style={{ animationDelay: '1s' }} />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-24 bg-blue-400/5 rounded-full blur-2xl pointer-events-none" />
-
-            {/* Content */}
-            <div className="relative z-10 flex-1 text-center sm:text-left space-y-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-[11px] font-bold uppercase tracking-widest text-blue-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping inline-block" />
-                Now Available
-              </span>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-display font-bold text-white tracking-tight leading-tight">
-                Buy Affordable Data Bundles
+          <div className="rounded-2xl sm:rounded-[2rem] bg-dark-800 dark:bg-white/[0.04] dark:border dark:border-white/10 text-white p-6 sm:p-10 lg:p-12 grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7 space-y-3">
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-display font-bold tracking-tight leading-tight">
+                Sell here too. Open your own store for free.
               </h2>
-              <p className="text-sm text-white/60 leading-relaxed max-w-md mx-auto sm:mx-0">
-                Get the best data deals — MTN, Vodafone, AirtelTigo and more. Fast, reliable, and instant delivery to your number.
+              <p className="text-sm sm:text-base text-white/70 leading-relaxed max-w-lg">
+                Get your own shop link, add your products, and receive orders straight to WhatsApp. No commission on your sales.
               </p>
             </div>
-
-            {/* CTA Button */}
-            <div className="relative z-10 shrink-0">
-              <a
-                href="https://prodigimart.online/shop/cyrus-needhub"
-                target="_blank"
-                rel="noopener noreferrer"
-                id="buy-data-cta-banner"
-                className="group inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-2xl bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-400 hover:to-cyan-400 text-white font-bold text-sm shadow-lg shadow-blue-500/30 hover:shadow-blue-400/40 transition-all hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+            <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3 lg:items-stretch xl:items-center lg:justify-end">
+              <Link
+                to="/sell"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-brand-400 hover:bg-brand-500 active:bg-brand-600 text-white font-bold text-sm transition-colors"
               >
-                <span>Buy Data Now</span>
-                <ArrowRight size={16} weight="bold" className="group-hover:translate-x-1 transition-transform" />
-              </a>
+                <Storefront size={18} weight="fill" />
+                Open your store
+              </Link>
+              {previewStoreIsReal && (
+                <Link
+                  to={`/s/${previewStoreSlug}`}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl border border-white/20 hover:bg-white/10 text-white font-semibold text-sm transition-colors"
+                >
+                  See an example store
+                </Link>
+              )}
             </div>
-
           </div>
         </div>
       </motion.section>

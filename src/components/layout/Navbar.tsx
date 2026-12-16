@@ -10,6 +10,7 @@ import { useCurrencyFormatter } from '../../hooks/useCurrencyFormatter'
 import { useProducts, useCategoryTree, topLevelCategories, childCategories } from '../../hooks/useProducts'
 import { useCatalogSearch } from '../../hooks/useCatalogSearch'
 import ThemeToggle from '../ui/ThemeToggle'
+import { DATA_BUNDLES_URL } from '../../lib/externalLinks'
 
 import NotificationButton from '../ui/NotificationButton'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -304,6 +305,15 @@ export default function Navbar() {
                 <Storefront size={15} weight="fill" />
                 Open your free store
               </Link>
+              <a
+                href={DATA_BUNDLES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setShowCategoriesDrawer(false)}
+                className="mt-2 flex items-center justify-center w-full py-2.5 rounded-2xl text-sm font-medium text-dark-800/60 dark:text-white/55 hover:text-dark-800 dark:hover:text-white transition-colors"
+              >
+                Buy data bundles
+              </a>
             </div>
           </motion.div>
         </>
@@ -511,14 +521,6 @@ export default function Navbar() {
                 {navLink('/', 'Home')}
                 {navLink('/shop', 'Shop')}
                 {navLink('/gallery', 'Gallery')}
-                <a
-                  href="https://prodigimart.online/shop/cyrus-needhub"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-400 hover:bg-brand-500 text-white text-xs font-bold transition-all shadow-sm hover:shadow-md hover:-translate-y-px active:scale-95"
-                >
-                  Buy Data
-                </a>
               </div>
             </>
           )}
