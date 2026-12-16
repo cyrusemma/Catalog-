@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { 
   ShoppingBag, 
@@ -13,6 +13,7 @@ import {
   CheckCircle 
 } from '@phosphor-icons/react'
 import { toast } from 'sonner'
+import { fetchAllRows, isRevenueStatus } from '../../lib/fetchAllRows'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { supabase } from '../../lib/supabase'
 import { formatPrice } from '../../lib/utils'
@@ -20,6 +21,8 @@ import type { Order } from '../../types'
 
 import { useAdminContext } from '../../hooks/useAdminContext'
 import { restoreOrderInventory, deductOrderInventory } from '../../lib/inventory'
+
+const ORDERS_PER_PAGE = 20
 
 const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'] as const
 const STATUS_COLORS: Record<string, string> = {
@@ -45,6 +48,10 @@ export default function AdminOrders() {
   const [dateFilter, setDateFilter] = useState<number>(30)
   const [searchQuery, setSearchQuery] = useState('')
   const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({})
+  const [page, setPage] = useState(1)
+
+  // Back to the first page whenever the list being shown changes.
+  useEffect(() => { setPage(1) }, [filter, dateFilter, searchQuery])
   
   const qc = useQueryClient()
   const { data: context } = useAdminContext()
@@ -52,12 +59,13 @@ export default function AdminOrders() {
   const { data: orders, isLoading } = useQuery({
     queryKey: ['admin-orders', context?.storeId, context?.isAdmin],
     queryFn: async () => {
-      let query = supabase.from('orders').select('*')
-      if (context && !context.isAdmin && context.storeId) {
-        query = query.eq('store_id', context.storeId)
-      }
-      const { data } = await query.order('created_at', { ascending: false })
-      return (data || []) as Order[]
+      return fetchAllRows<Order>(() => {
+        let query = supabase.from('orders').select('*')
+        if (context && !context.isAdmin && context.storeId) {
+          query = query.eq('store_id', context.storeId)
+        }
+        return query.order('created_at', { ascending: false })
+      })
     },
     enabled: !!context,
   })
@@ -114,8 +122,14 @@ export default function AdminOrders() {
   }, {} as Record<string, number>)
 
   const totalRevenue = dateFiltered
-    .filter(o => o.status !== 'cancelled')
-    .reduce((sum, o) => sum + (o.total || 0), 0)
+    .filter(o => isRevenueStatus(o.status))
+    .reduce((sum, o) => sum + (Number(o.total) || 0), 0)
+
+  // Show orders a page at a time; long lists made the page tens of
+  // thousands of pixels tall.
+  const pageCount = Math.max(1, Math.ceil(filtered.length / ORDERS_PER_PAGE))
+  const currentPage = Math.min(page, pageCount)
+  const pageOrders = filtered.slice((currentPage - 1) * ORDERS_PER_PAGE, currentPage * ORDERS_PER_PAGE)
 
   const pendingCount = dateFiltered.filter(o => o.status === 'pending').length
   const activeCount = dateFiltered.filter(o => o.status === 'confirmed' || o.status === 'processing' || o.status === 'shipped').length
@@ -187,56 +201,55 @@ export default function AdminOrders() {
   return (
     <AdminLayout>
       <div className="p-4 sm:p-8">
-        <div className="mb-8">
-          <p className="text-gray-400 text-sm font-bold uppercase tracking-wider mb-1">Store Management</p>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-gray-900">Orders</h1>
+        <div className="mb-6">
+                    <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Orders</h1>
         </div>
 
         {/* KPI Cards */}
         {!isLoading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-100">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Sales</span>
-                <span className="w-8 h-8 rounded-lg bg-green-500/10 text-green-500 flex items-center justify-center">
+                <span className="text-xs font-medium text-gray-500">Sales</span>
+                <span className="text-gray-400 flex items-center justify-center">
                   <TrendUp size={16} weight="bold" />
                 </span>
               </div>
-              <p className="text-2xl font-bold text-gray-900">{formatPrice(totalRevenue, context?.currency)}</p>
-              <p className="text-[10px] text-gray-400 mt-1">Excludes cancelled orders</p>
+              <p className="text-lg sm:text-2xl font-bold text-gray-900 tabular-nums">{formatPrice(totalRevenue, context?.currency)}</p>
+              <p className="text-[11px] text-gray-400 mt-1">Confirmed to delivered</p>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-100">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Pending Action</span>
-                <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                <span className="text-xs font-medium text-gray-500">Pending</span>
+                <span className="text-gray-400 flex items-center justify-center">
                   <Clock size={16} weight="fill" />
                 </span>
               </div>
-              <p className="text-2xl font-bold text-gray-900">{pendingCount}</p>
-              <p className="text-[10px] text-gray-400 mt-1">Awaiting confirmation</p>
+              <p className="text-lg sm:text-2xl font-bold text-gray-900 tabular-nums">{pendingCount}</p>
+              <p className="text-[11px] text-gray-400 mt-1">Awaiting confirmation</p>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-100">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">In Preparation</span>
-                <span className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center">
+                <span className="text-xs font-medium text-gray-500">In progress</span>
+                <span className="text-gray-400 flex items-center justify-center">
                   <Timer size={16} weight="fill" />
                 </span>
               </div>
-              <p className="text-2xl font-bold text-gray-900">{activeCount}</p>
-              <p className="text-[10px] text-gray-400 mt-1">Confirmed / Prep / Shipped</p>
+              <p className="text-lg sm:text-2xl font-bold text-gray-900 tabular-nums">{activeCount}</p>
+              <p className="text-[11px] text-gray-400 mt-1">Confirmed / Prep / Shipped</p>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+            <div className="bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-100">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Completed</span>
-                <span className="w-8 h-8 rounded-lg bg-green-500/10 text-green-500 flex items-center justify-center">
+                <span className="text-xs font-medium text-gray-500">Completed</span>
+                <span className="text-gray-400 flex items-center justify-center">
                   <CheckCircle size={16} weight="fill" />
                 </span>
               </div>
-              <p className="text-2xl font-bold text-gray-900">{completedCount}</p>
-              <p className="text-[10px] text-gray-400 mt-1">Delivered to customers</p>
+              <p className="text-lg sm:text-2xl font-bold text-gray-900 tabular-nums">{completedCount}</p>
+              <p className="text-[11px] text-gray-400 mt-1">Delivered to customers</p>
             </div>
           </div>
         )}
@@ -264,10 +277,10 @@ export default function AdminOrders() {
                   onChange={(e) => setDateFilter(Number(e.target.value))}
                   className="bg-white border border-gray-200 text-gray-900 text-sm font-semibold rounded-xl pl-10 pr-8 py-2.5 outline-none focus:border-brand-400 appearance-none cursor-pointer shadow-sm"
                 >
-                  <option value={7}>Last 7 Days</option>
-                  <option value={30}>Last 30 Days</option>
-                  <option value={90}>Last 90 Days</option>
-                  <option value={0}>All Time</option>
+                  <option value={7}>Last 7 days</option>
+                  <option value={30}>Last 30 days</option>
+                  <option value={90}>Last 90 days</option>
+                  <option value={0}>All time</option>
                 </select>
                 <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 <CaretDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -286,7 +299,7 @@ export default function AdminOrders() {
           {/* Filter tabs */}
           <div className="flex gap-2 overflow-x-auto pb-2.5 hide-scrollbar select-none border-b border-gray-200/50">
             {[
-              { id: 'all', label: 'All Orders', count: dateFiltered.length },
+              { id: 'all', label: 'All', count: dateFiltered.length },
               { id: 'pending', label: 'Pending', count: statusCounts.pending || 0 },
               { id: 'confirmed', label: 'Confirmed', count: statusCounts.confirmed || 0 },
               { id: 'processing', label: 'Processing', count: statusCounts.processing || 0 },
@@ -325,7 +338,7 @@ export default function AdminOrders() {
           </div>
         ) : (
           <div className="space-y-4">
-            {filtered.map(order => {
+            {pageOrders.map(order => {
               const maxVisibleItems = 2
               const hasMoreItems = (order.items?.length || 0) > maxVisibleItems
               const isExpanded = !!expandedOrders[order.id]
@@ -338,7 +351,7 @@ export default function AdminOrders() {
                   <div className="flex-1">
                     <div className="flex flex-wrap items-center gap-3 mb-5">
                       <span className="font-mono font-bold text-gray-900 text-lg">#{order.id.slice(-6).toUpperCase()}</span>
-                      <span className={`text-xs font-bold px-3 py-1 rounded-lg border uppercase tracking-wider ${STATUS_COLORS[order.status]}`}>
+                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-lg border capitalize ${STATUS_COLORS[order.status]}`}>
                         {order.status}
                       </span>
                       <span className="text-gray-400 font-medium text-sm ml-auto">
@@ -376,18 +389,18 @@ export default function AdminOrders() {
                     <div className="bg-gray-50 rounded-2xl p-4 text-sm border border-gray-100">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Customer</p>
+                          <p className="text-xs font-medium text-gray-500 mb-1">Customer</p>
                           <p className="font-semibold text-gray-900">{order.customer_name}</p>
                           <p className="text-gray-600 font-medium">{order.customer_phone}</p>
                         </div>
                         <div>
-                          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Delivery Address</p>
+                          <p className="text-xs font-medium text-gray-500 mb-1">Delivery address</p>
                           <p className="text-gray-600 font-medium leading-relaxed">{order.customer_address || 'No address provided'}</p>
                         </div>
                       </div>
                       {order.notes && (
                         <div className="mt-3 pt-3 border-t border-gray-100">
-                          <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Order Notes</p>
+                          <p className="text-xs font-medium text-gray-500 mb-1">Order notes</p>
                           <p className="text-gray-700 italic">"{order.notes}"</p>
                         </div>
                       )}
@@ -437,8 +450,8 @@ export default function AdminOrders() {
                           <button onClick={() => updateStatus.mutate({ id: order.id, status: 'delivered', prevStatus: order.status, items: order.items, stockDeducted: order.stock_deducted })} className="w-full mb-3 bg-green-500 text-white font-semibold py-2.5 rounded-xl text-sm hover:bg-green-600 shadow-sm transition-all cursor-pointer">Mark Delivered</button>
                         )}
 
-                        <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
-                          Manual Status Override
+                        <label className="block text-xs font-medium text-gray-500 mb-2">
+                          Change status
                         </label>
                         <div className="relative">
                           <select
@@ -467,6 +480,32 @@ export default function AdminOrders() {
                 </div>
               )
             })}
+            {pageCount > 1 && (
+              <nav className="flex items-center justify-between gap-3 pt-2" aria-label="Order pages">
+                <p className="text-xs text-gray-500 tabular-nums">
+                  {(currentPage - 1) * ORDERS_PER_PAGE + 1}–{Math.min(currentPage * ORDERS_PER_PAGE, filtered.length)} of {filtered.length}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setPage(currentPage - 1); window.scrollTo({ top: 0 }) }}
+                    disabled={currentPage === 1}
+                    className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-xs text-gray-500 tabular-nums">Page {currentPage} of {pageCount}</span>
+                  <button
+                    type="button"
+                    onClick={() => { setPage(currentPage + 1); window.scrollTo({ top: 0 }) }}
+                    disabled={currentPage === pageCount}
+                    className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
+              </nav>
+            )}
           </div>
         )}
       </div>

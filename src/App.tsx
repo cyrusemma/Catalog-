@@ -135,7 +135,11 @@ function AdminProtectedRoute({ children }: { children: React.ReactNode }) {
     }
 
     supabase.auth.getSession().then(({ data }) => checkAccess(data.session))
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => checkAccess(s))
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
+      // Defer: calling Supabase inside this callback can deadlock the auth
+      // lock (documented supabase-js pitfall), leaving the loader stuck.
+      setTimeout(() => checkAccess(s), 0)
+    })
     unsubscribe = () => subscription.unsubscribe()
 
     return () => {
@@ -180,7 +184,11 @@ function MerchantProtectedRoute({ children }: { children: React.ReactNode }) {
     }
 
     supabase.auth.getSession().then(({ data }) => checkAccess(data.session))
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => checkAccess(s))
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
+      // Defer: calling Supabase inside this callback can deadlock the auth
+      // lock (documented supabase-js pitfall), leaving the loader stuck.
+      setTimeout(() => checkAccess(s), 0)
+    })
     unsubscribe = () => subscription.unsubscribe()
 
     return () => {
@@ -212,7 +220,11 @@ function AdminOnlyRoute({ children }: { children: React.ReactNode }) {
     }
 
     supabase.auth.getSession().then(({ data }) => checkAccess(data.session))
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => checkAccess(s))
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
+      // Defer: calling Supabase inside this callback can deadlock the auth
+      // lock (documented supabase-js pitfall), leaving the loader stuck.
+      setTimeout(() => checkAccess(s), 0)
+    })
     unsubscribe = () => subscription.unsubscribe()
 
     return () => {
@@ -722,18 +734,18 @@ function AnimatedRoutes() {
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminProtectedRoute><AdminDashboard /></AdminProtectedRoute>} />
         <Route path="/admin/products" element={<AdminProtectedRoute><AdminProducts /></AdminProtectedRoute>} />
-        <Route path="/admin/categories" element={<AdminProtectedRoute><AdminCategories /></AdminProtectedRoute>} />
+        <Route path="/admin/categories" element={<AdminOnlyRoute><AdminCategories /></AdminOnlyRoute>} />
         <Route path="/admin/inventory" element={<AdminProtectedRoute><AdminInventory /></AdminProtectedRoute>} />
         <Route path="/admin/products/new" element={<AdminProtectedRoute><AdminProductForm /></AdminProtectedRoute>} />
         <Route path="/admin/products/:id/edit" element={<AdminProtectedRoute><AdminProductForm /></AdminProtectedRoute>} />
         <Route path="/admin/approvals" element={<AdminOnlyRoute><AdminApprovals /></AdminOnlyRoute>} />
         <Route path="/admin/orders" element={<AdminProtectedRoute><AdminOrders /></AdminProtectedRoute>} />
         <Route path="/admin/discounts" element={<AdminProtectedRoute><AdminDiscounts /></AdminProtectedRoute>} />
-        <Route path="/admin/price-ranges" element={<AdminProtectedRoute><AdminPriceRanges /></AdminProtectedRoute>} />
-        <Route path="/admin/blog" element={<AdminProtectedRoute><AdminBlog /></AdminProtectedRoute>} />
-        <Route path="/admin/blog/new" element={<AdminProtectedRoute><AdminBlogForm /></AdminProtectedRoute>} />
-        <Route path="/admin/blog/:id/edit" element={<AdminProtectedRoute><AdminBlogForm /></AdminProtectedRoute>} />
-        <Route path="/admin/pages" element={<AdminProtectedRoute><AdminPages /></AdminProtectedRoute>} />
+        <Route path="/admin/price-ranges" element={<AdminOnlyRoute><AdminPriceRanges /></AdminOnlyRoute>} />
+        <Route path="/admin/blog" element={<AdminOnlyRoute><AdminBlog /></AdminOnlyRoute>} />
+        <Route path="/admin/blog/new" element={<AdminOnlyRoute><AdminBlogForm /></AdminOnlyRoute>} />
+        <Route path="/admin/blog/:id/edit" element={<AdminOnlyRoute><AdminBlogForm /></AdminOnlyRoute>} />
+        <Route path="/admin/pages" element={<AdminOnlyRoute><AdminPages /></AdminOnlyRoute>} />
         <Route path="/admin/reviews" element={<AdminProtectedRoute><AdminReviews /></AdminProtectedRoute>} />
         <Route path="/admin/settings" element={<AdminProtectedRoute><AdminSettings /></AdminProtectedRoute>} />
         <Route path="/admin/subscribers" element={<AdminOnlyRoute><AdminSubscribers /></AdminOnlyRoute>} />

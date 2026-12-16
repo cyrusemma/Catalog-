@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { useStoreSettings } from './useStoreSettings'
+import { plainText } from '../lib/utils'
 
 export function useDocumentTitle(title: string) {
   const settings = useStoreSettings()
 
   useEffect(() => {
-    const storeName = settings?.store_name?.trim() || 'Catalog'
+    const storeName = plainText(settings?.store_name?.trim() || 'Catalog')
     if (title.toLowerCase() === 'home') {
       document.title = storeName
     } else {

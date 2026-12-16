@@ -1,29 +1,53 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LayoutDashboard, Package, ShoppingBag, Settings, LogOut, Store, ExternalLink, Menu, X, MessageSquareQuote, Palette, ClipboardCheck, Users, Percent, Sliders, Boxes, AlertTriangle, FolderTree, FileText, Newspaper } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { supabase } from '../../lib/supabase'
 import { useAdminContext } from '../../hooks/useAdminContext'
 import { formatPrice, playNotificationSound } from '../../lib/utils'
 import { toast } from 'sonner'
+import AdminErrorBoundary from './AdminErrorBoundary'
 
-const navItems = [
-  { path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-  { path: '/admin/products', label: 'Products', icon: Package },
-  { path: '/admin/categories', label: 'Categories', icon: FolderTree },
-  { path: '/admin/inventory', label: 'Inventory', icon: Boxes },
-  { path: '/admin/approvals', label: 'Approvals', icon: ClipboardCheck },
-  { path: '/admin/orders', label: 'Orders', icon: ShoppingBag },
-  { path: '/admin/discounts', label: 'Discounts', icon: Percent },
-  { path: '/admin/price-ranges', label: 'Price Ranges', icon: Sliders },
-  { path: '/admin/blog', label: 'Blog & Stories', icon: Newspaper },
-  { path: '/admin/pages', label: 'Pages & Legal', icon: FileText },
-  { path: '/admin/subscribers', label: 'Subscribers', icon: Users },
-  { path: '/admin/reviews', label: 'Reviews', icon: MessageSquareQuote },
-  { path: '/admin/settings', label: 'Settings', icon: Settings },
+type NavItem = { path: string; label: string; icon: typeof LayoutDashboard; exact?: boolean; adminOnly?: boolean }
+
+// Grouped so the sidebar scans quickly. Items marked adminOnly edit
+// site-wide content; sellers can't change them, so they don't see them.
+const navGroups: { label: string | null; items: NavItem[] }[] = [
+  { label: null, items: [{ path: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }] },
+  {
+    label: 'Shop',
+    items: [
+      { path: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+      { path: '/admin/products', label: 'Products', icon: Package },
+      { path: '/admin/inventory', label: 'Inventory', icon: Boxes },
+      { path: '/admin/discounts', label: 'Discounts', icon: Percent },
+      { path: '/admin/reviews', label: 'Reviews', icon: MessageSquareQuote },
+    ],
+  },
+  {
+    label: 'Catalog',
+    items: [
+      { path: '/admin/categories', label: 'Categories', icon: FolderTree, adminOnly: true },
+      { path: '/admin/price-ranges', label: 'Price ranges', icon: Sliders, adminOnly: true },
+    ],
+  },
+  {
+    label: 'Content',
+    items: [
+      { path: '/admin/blog', label: 'Blog & stories', icon: Newspaper, adminOnly: true },
+      { path: '/admin/pages', label: 'Pages & legal', icon: FileText, adminOnly: true },
+    ],
+  },
+  {
+    label: 'Platform',
+    items: [
+      { path: '/admin/approvals', label: 'Approvals', icon: ClipboardCheck, adminOnly: true },
+      { path: '/admin/subscribers', label: 'Subscribers', icon: Users, adminOnly: true },
+      { path: '/admin/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ]
-
 
 type AdminTheme = 'light' | 'amoled' | 'gold'
 
@@ -44,6 +68,7 @@ function getInitialAdminTheme(): AdminTheme {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data: context } = useAdminContext()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [adminTheme, setAdminTheme] = useState<AdminTheme>(getInitialAdminTheme)
@@ -148,6 +173,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
+    // Drop cached admin data so the next account to sign in on this browser
+    // never sees the previous account's role or numbers.
+    queryClient.clear()
     navigate('/admin/login')
   }
 
@@ -180,19 +208,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     refetchInterval: 30000,
   })
 
-  const filteredNavItems = navItems
-    .filter(item => {
-      if (item.path === '/admin/approvals' || item.path === '/admin/subscribers') {
-        return isAdmin
-      }
-      return true
-    })
-    .map(item => {
-      if (item.path === '/admin') {
-        return { ...item, path: isAdmin ? '/admin' : '/merchant' }
-      }
-      return item
-    })
+  const fixPath = (item: NavItem): NavItem =>
+    item.path === '/admin' ? { ...item, path: isAdmin ? '/admin' : '/merchant' } : item
+
+  const visibleGroups = navGroups
+    .map(group => ({ ...group, items: group.items.filter(item => isAdmin || !item.adminOnly).map(fixPath) }))
+    .filter(group => group.items.length > 0)
+
+  const filteredNavItems = visibleGroups.flatMap(group => group.items)
 
   const currentLabel =
     filteredNavItems.find(item => isActive(item.path, item.exact))?.label ?? storeName
@@ -216,8 +239,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </button>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1">
-        {filteredNavItems.map(item => {
+      <nav className="flex-1 min-h-0 p-3 space-y-3 overflow-y-auto">
+        {visibleGroups.map((group, gi) => (
+        <div key={group.label ?? gi} className="space-y-0.5">
+        {group.label && <p className="px-3 pb-1 text-xs font-medium text-gray-400">{group.label}</p>}
+        {group.items.map(item => {
           const isInventory = item.path === '/admin/inventory'
           const alertCount = isInventory ? (inventoryAlerts?.totalAlerts || 0) : 0
           const hasOut = isInventory && (inventoryAlerts?.outOfStock || 0) > 0
@@ -227,9 +253,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link
               key={item.path}
               to={item.path}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              className={`flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all ${
                 active
-                  ? 'bg-brand-400 text-white shadow-sm'
+                  ? 'bg-gray-900 text-white'
                   : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
               }`}
             >
@@ -241,7 +267,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <span
                   className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                     active
-                      ? 'bg-white text-brand-600'
+                      ? 'bg-white text-gray-900'
                       : hasOut
                       ? 'bg-red-500 text-white'
                       : 'bg-amber-500 text-white'
@@ -254,11 +280,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Link>
           )
         })}
+        </div>
+        ))}
       </nav>
 
       <div className="p-3 border-t border-gray-100 space-y-3">
         <div className="px-3">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2">
+          <div className="flex items-center gap-2 text-xs font-medium text-gray-400 mb-2">
             <Palette size={13} />
             Admin theme
           </div>
@@ -285,7 +313,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           rel="noopener noreferrer"
           className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-all"
         >
-          <ExternalLink size={17} /> {storeSlug ? 'View Storefront' : 'View Marketplace'}
+          <ExternalLink size={17} /> {storeSlug ? 'View your store' : 'View marketplace'}
         </a>
         <button
           type="button"
@@ -333,10 +361,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </Link>
             )}
             <a
-              href="/"
+              href={storeSlug ? `/s/${storeSlug}` : '/'}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="View store"
+              aria-label={storeSlug ? 'View your store' : 'View marketplace'}
               className="w-10 h-10 -mr-2 rounded-xl text-gray-700 hover:bg-gray-100 flex items-center justify-center"
             >
               <ExternalLink size={18} />
@@ -379,7 +407,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main content */}
       <main className="lg:ml-56">
-        {children}
+        <AdminErrorBoundary key={location.pathname}>{children}</AdminErrorBoundary>
       </main>
     </div>
   )

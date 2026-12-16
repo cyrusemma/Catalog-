@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useAdminContext } from '../../hooks/useAdminContext'
 import { 
   Package, 
-  Eye, 
   ShoppingBag, 
   TrendingUp, 
   Plus, 
@@ -33,7 +32,8 @@ import {
 } from 'recharts'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { supabase } from '../../lib/supabase'
-import { formatPrice } from '../../lib/utils'
+import { formatPrice, getCurrencySymbol } from '../../lib/utils'
+import { fetchAllRows, isRevenueStatus } from '../../lib/fetchAllRows'
 
 export default function AdminDashboard() {
   const { data: context } = useAdminContext()
@@ -41,34 +41,34 @@ export default function AdminDashboard() {
   const [chartType, setChartType] = useState<'area' | 'line' | 'bar'>('area')
 
   const { data: rawStats } = useQuery({
-    queryKey: ['admin-stats-raw', context?.storeId, context?.isAdmin],
+    queryKey: ['admin-stats-raw', context?.storeId, context?.isAdmin, timeframe],
     queryFn: async () => {
       const storeId = context?.storeId
       const isAdmin = context?.isAdmin
+      // Only fetch the window being shown; "All time" (0) fetches everything.
+      const since = timeframe === 0 ? null : new Date(Date.now() - timeframe * 864e5).toISOString()
 
-      const promises: any[] = [
-        (() => {
+      const [productsData, ordersData, reviewsData, visitsData] = await Promise.all([
+        fetchAllRows<any>(() => {
           let q = supabase.from('products').select('id, is_published, selling_price')
           if (storeId) q = q.eq('store_id', storeId)
-          return q
-        })(),
-        (() => {
+          return q.order('id')
+        }),
+        fetchAllRows<any>(() => {
           let q = supabase.from('orders').select('id, total, status, created_at, items')
           if (storeId) q = q.eq('store_id', storeId)
-          return q
-        })(),
-      ]
-
-      if (isAdmin) {
-        promises.push(supabase.from('site_reviews').select('id, rating'))
-        promises.push(supabase.from('visits').select('session_id, created_at'))
-      }
-
-      const results = await Promise.all(promises)
-      const productsData = results[0].data || []
-      const ordersData = results[1].data || []
-      const reviewsData = isAdmin ? results[2].data || [] : []
-      const visitsData = isAdmin ? results[3].data || [] : []
+          if (since) q = q.gte('created_at', since)
+          return q.order('created_at')
+        }),
+        isAdmin ? fetchAllRows<any>(() => supabase.from('site_reviews').select('id, rating').order('id')) : Promise.resolve([]),
+        isAdmin
+          ? fetchAllRows<any>(() => {
+              let q = supabase.from('visits').select('session_id, created_at')
+              if (since) q = q.gte('created_at', since)
+              return q.order('created_at')
+            })
+          : Promise.resolve([]),
+      ])
 
       return {
         productsData,
@@ -116,15 +116,16 @@ export default function AdminDashboard() {
     })
 
     const revenue = filteredOrders
-      .filter((o: any) => o.status !== 'cancelled')
-      .reduce((sum: number, o: any) => sum + (o.total || 0), 0)
+      .filter((o: any) => isRevenueStatus(o.status))
+      .reduce((sum: number, o: any) => sum + (Number(o.total) || 0), 0)
+    const pendingCount = filteredOrders.filter((o: any) => o.status === 'pending').length
 
     const uniqueVisitors = new Set(filteredVisits.map((v: any) => v.session_id)).size
 
     // Top products
     const topProductsMap = new Map<string, { title: string, count: number, revenue: number }>()
     filteredOrders.forEach((o: any) => {
-      if (o.status !== 'cancelled' && o.items && Array.isArray(o.items)) {
+      if (isRevenueStatus(o.status) && o.items && Array.isArray(o.items)) {
         o.items.forEach((item: any) => {
           const productTitle = item.product_title || item.title || 'Unknown Product'
           const current = topProductsMap.get(item.product_id) || { title: productTitle, count: 0, revenue: 0 }
@@ -152,10 +153,10 @@ export default function AdminDashboard() {
     }
 
     filteredOrders.forEach((o: any) => {
-      if (o.status !== 'cancelled') {
+      if (isRevenueStatus(o.status)) {
         const dateString = new Date(o.created_at).toISOString().split('T')[0]
         if (timeframe === 0 || revenueByDateMap.has(dateString)) {
-          revenueByDateMap.set(dateString, (revenueByDateMap.get(dateString) || 0) + o.total)
+          revenueByDateMap.set(dateString, (revenueByDateMap.get(dateString) || 0) + (Number(o.total) || 0))
         }
       }
     })
@@ -168,6 +169,7 @@ export default function AdminDashboard() {
       totalProducts: productsData.length,
       publishedProducts: productsData.filter((p: any) => p.is_published).length,
       ordersCount: filteredOrders.length,
+      pendingCount,
       reviewsCount: reviewsData.length,
       revenue,
       visitsCount: filteredVisits.length,
@@ -189,23 +191,22 @@ export default function AdminDashboard() {
     { label: 'Store Settings', desc: 'Name, WhatsApp, colors', icon: Settings, color: 'bg-gray-400', to: '/admin/settings' },
   ]
 
-  const statCards = [
-    { label: 'Total Products', value: stats?.totalProducts ?? '—', icon: Package, color: 'bg-brand-400' },
-    { label: 'Published', value: stats?.publishedProducts ?? '—', icon: Eye, color: 'bg-green-500' },
-    { label: 'Orders', value: stats?.ordersCount ?? '—', icon: ShoppingBag, color: 'bg-blue-500' },
+  const revenueCard = {
+    label: 'Revenue',
+    value: stats ? formatPrice(stats.revenue, context?.currency) : '—',
+    sub: 'Confirmed to delivered',
+    icon: TrendingUp,
+  }
+  const statCards: { label: string; value: string | number; sub?: string; icon: typeof Package }[] = [
+    { label: 'Products', value: stats?.totalProducts ?? '—', sub: stats ? `${stats.publishedProducts} live` : undefined, icon: Package },
+    { label: 'Orders', value: stats?.ordersCount ?? '—', sub: stats ? `${stats.pendingCount} pending` : undefined, icon: ShoppingBag },
+    revenueCard,
     ...(context?.isAdmin ? [
-      { label: 'Reviews', value: stats?.reviewsCount ?? '—', icon: MessageSquareQuote, color: 'bg-emerald-500' },
-      { label: 'Revenue', value: stats ? formatPrice(stats.revenue, context?.currency) : '—', icon: TrendingUp, color: 'bg-purple-500' },
-      {
-        label: 'Visits',
-        value: stats ? `${stats.visitsCount.toLocaleString()} · ${stats.uniqueVisitors.toLocaleString()} unique` : '—',
-        icon: Users,
-        color: 'bg-amber-500',
-      },
-    ] : [
-      { label: 'Revenue', value: stats ? formatPrice(stats.revenue, context?.currency) : '—', icon: TrendingUp, color: 'bg-purple-500' }
-    ]),
+      { label: 'Visits', value: stats ? stats.visitsCount.toLocaleString() : '—', sub: stats ? `${stats.uniqueVisitors.toLocaleString()} unique` : undefined, icon: Users },
+      { label: 'Site reviews', value: stats?.reviewsCount ?? '—', icon: MessageSquareQuote },
+    ] : []),
   ]
+  const currencySymbol = getCurrencySymbol(context?.currency || 'GHS')
 
   if (context?.approvalStatus === 'pending' && !context?.isAdmin) {
     return (
@@ -234,8 +235,7 @@ export default function AdminDashboard() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 sm:mb-8">
           <div className="min-w-0">
-            <p className="text-gray-400 text-xs sm:text-sm mb-0.5">Dashboard</p>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">Overview</h1>
+                        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">Dashboard</h1>
           </div>
           
           <div className="flex flex-wrap items-center gap-3">
@@ -247,10 +247,10 @@ export default function AdminDashboard() {
                 className="bg-white border border-gray-200 text-gray-900 text-sm font-semibold rounded-xl pl-10 pr-8 py-2 outline-none focus:border-brand-400 appearance-none cursor-pointer shadow-sm"
               >
                 <option value={1}>Today</option>
-                <option value={7}>Last 7 Days</option>
-                <option value={30}>Last 30 Days</option>
-                <option value={90}>Last 90 Days</option>
-                <option value={0}>All Time</option>
+                <option value={7}>Last 7 days</option>
+                <option value={30}>Last 30 days</option>
+                <option value={90}>Last 90 days</option>
+                <option value={0}>All time</option>
               </select>
               <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
               <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -267,23 +267,21 @@ export default function AdminDashboard() {
         </div>
 
         {/* Stats */}
-        <section className="mb-6">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2.5 px-1">At a glance</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+        <section className="mb-6" aria-label="At a glance">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
             {statCards.map(card => (
               <div
                 key={card.label}
-                className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 hover:border-brand-400/20 hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200 flex flex-col gap-2 cursor-default"
+                className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 flex flex-col gap-1"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-gray-500 text-[11px] sm:text-xs font-medium truncate">{card.label}</p>
-                  <div className={`w-7 h-7 sm:w-8 sm:h-8 ${card.color} rounded-lg flex items-center justify-center flex-shrink-0`}>
-                    <card.icon size={14} className="text-white" />
-                  </div>
+                <div className="flex items-center gap-1.5 text-gray-500">
+                  <card.icon size={14} className="flex-shrink-0" />
+                  <p className="text-xs font-medium truncate">{card.label}</p>
                 </div>
-                <p className="text-lg sm:text-xl font-bold text-gray-900 leading-tight break-words">
+                <p className="text-lg sm:text-2xl font-bold text-gray-900 leading-tight tabular-nums break-words">
                   {card.value}
                 </p>
+                {card.sub && <p className="text-[11px] text-gray-400 tabular-nums">{card.sub}</p>}
               </div>
             ))}
           </div>
@@ -291,7 +289,7 @@ export default function AdminDashboard() {
 
         {/* Quick Actions */}
         <section className="mb-6">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 mb-2.5 px-1">Quick actions</h2>
+          <h2 className="text-sm font-semibold text-gray-900 mb-2.5 px-1">Quick actions</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
             {quickActions.map(action => (
               <Link
@@ -299,8 +297,8 @@ export default function AdminDashboard() {
                 to={action.to}
                 className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 hover:border-brand-400/30 hover:shadow-sm transition-all flex items-center gap-3 group"
               >
-                <div className={`w-10 h-10 sm:w-11 sm:h-11 ${action.color} rounded-xl flex items-center justify-center flex-shrink-0`}>
-                  <action.icon size={17} className="text-white" />
+                <div className="w-10 h-10 sm:w-11 sm:h-11 bg-gray-100 text-gray-600 group-hover:bg-brand-400 group-hover:text-white transition-colors rounded-xl flex items-center justify-center flex-shrink-0">
+                  <action.icon size={17} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-gray-900 font-medium text-sm leading-tight">{action.label}</p>
@@ -319,7 +317,7 @@ export default function AdminDashboard() {
               <div className="flex items-center gap-2">
                 <BarChart3 size={18} className="text-gray-400" />
                 <h2 className="font-semibold text-gray-900 text-sm sm:text-base">
-                  Revenue ({timeframe === 0 ? 'All Time' : `Last ${timeframe} Days`})
+                  Revenue ({timeframe === 0 ? 'all time' : timeframe === 1 ? 'today' : `last ${timeframe} days`})
                 </h2>
               </div>
               
@@ -369,7 +367,7 @@ export default function AdminDashboard() {
                         tickLine={false} 
                         tick={{ fill: 'var(--admin-text-soft)', fontSize: 11 }} 
                         dx={-10}
-                        tickFormatter={(val) => `GH₵${val}`}
+                        tickFormatter={(val) => `${currencySymbol}${val}`}
                       />
                       <RechartsTooltip 
                         contentStyle={{
@@ -382,7 +380,7 @@ export default function AdminDashboard() {
                         }}
                         itemStyle={{ color: 'var(--admin-text)' }}
                         labelStyle={{ color: 'var(--admin-text-muted)' }}
-                        formatter={(value: number) => [`GH₵${value.toLocaleString()}`, 'Revenue']}
+                        formatter={(value: number) => [`${currencySymbol}${value.toLocaleString()}`, 'Revenue']}
                         labelFormatter={(label) => `Date: ${label}`}
                       />
                       <Area type="monotone" dataKey="revenue" stroke="var(--brand-400, #d4820a)" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRevenue)" activeDot={{ r: 6, fill: 'var(--brand-400, #d4820a)' }} />
@@ -406,7 +404,7 @@ export default function AdminDashboard() {
                         tickLine={false} 
                         tick={{ fill: 'var(--admin-text-soft)', fontSize: 11 }} 
                         dx={-10}
-                        tickFormatter={(val) => `GH₵${val}`}
+                        tickFormatter={(val) => `${currencySymbol}${val}`}
                       />
                       <RechartsTooltip 
                         contentStyle={{
@@ -419,7 +417,7 @@ export default function AdminDashboard() {
                         }}
                         itemStyle={{ color: 'var(--admin-text)' }}
                         labelStyle={{ color: 'var(--admin-text-muted)' }}
-                        formatter={(value: number) => [`GH₵${value.toLocaleString()}`, 'Revenue']}
+                        formatter={(value: number) => [`${currencySymbol}${value.toLocaleString()}`, 'Revenue']}
                         labelFormatter={(label) => `Date: ${label}`}
                       />
                       <Bar dataKey="revenue" fill="var(--brand-400, #d4820a)" radius={[4, 4, 0, 0]} maxBarSize={40} />
@@ -443,7 +441,7 @@ export default function AdminDashboard() {
                         tickLine={false} 
                         tick={{ fill: 'var(--admin-text-soft)', fontSize: 11 }} 
                         dx={-10}
-                        tickFormatter={(val) => `GH₵${val}`}
+                        tickFormatter={(val) => `${currencySymbol}${val}`}
                       />
                       <RechartsTooltip 
                         contentStyle={{
@@ -456,7 +454,7 @@ export default function AdminDashboard() {
                         }}
                         itemStyle={{ color: 'var(--admin-text)' }}
                         labelStyle={{ color: 'var(--admin-text-muted)' }}
-                        formatter={(value: number) => [`GH₵${value.toLocaleString()}`, 'Revenue']}
+                        formatter={(value: number) => [`${currencySymbol}${value.toLocaleString()}`, 'Revenue']}
                         labelFormatter={(label) => `Date: ${label}`}
                       />
                       <Line type="monotone" dataKey="revenue" stroke="var(--brand-400, #d4820a)" strokeWidth={3} dot={false} activeDot={{ r: 6, fill: 'var(--brand-400, #d4820a)' }} />
@@ -473,7 +471,7 @@ export default function AdminDashboard() {
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <Star size={18} className="text-yellow-500" />
-                <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Top Selling Products</h2>
+                <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Top selling products</h2>
               </div>
               <div className="divide-y divide-gray-100">
                 {stats?.topProducts && stats.topProducts.length > 0 ? (
@@ -508,7 +506,7 @@ export default function AdminDashboard() {
         {/* Recent Products */}
         <section className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
           <div className="flex items-center justify-between p-4 sm:p-5 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Recent Products</h2>
+            <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Recent products</h2>
             <Link to="/admin/products" className="text-brand-400 text-xs sm:text-sm font-medium hover:text-brand-500">
               View all
             </Link>

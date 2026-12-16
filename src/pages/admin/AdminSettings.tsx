@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useAdminContext } from "../../hooks/useAdminContext"
-import { Save, CheckCircle, Upload, X, Image as ImageIcon, Loader2, AlertTriangle, Store, Palette, MessageCircle, ShoppingBag, Sliders, Settings2, Trash, Volume2 } from "lucide-react"
+import { Save, CheckCircle, Upload, X, Image as ImageIcon, Loader2, AlertTriangle, Store, Palette, MessageCircle, ShoppingBag, Sliders, Trash, Volume2 } from "lucide-react"
 import AdminLayout from "../../components/admin/AdminLayout"
 import { supabase } from "../../lib/supabase"
 import { extensionForMime, isValidImageUrl, validateImageFile } from "../../lib/productValidation"
@@ -358,8 +358,7 @@ export default function AdminSettings() {
         {/* Header */}
         <div className="mb-6 lg:mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-gray-400 text-xs lg:text-sm mb-1 flex items-center gap-1.5"><Settings2 size={14}/> Settings</p>
-            <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 tracking-tight">Store Configuration</h1>
+                        <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 tracking-tight">Settings</h1>
           </div>
           <div className="flex items-center gap-3">
             {isDirty && (

@@ -163,8 +163,7 @@ export default function AdminDiscounts() {
       <div className="p-4 sm:p-8 max-w-5xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
-            <p className="text-gray-400 text-sm font-bold uppercase tracking-wider mb-1">Store Promotion</p>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-gray-900">Discounts & Coupons</h1>
+                        <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Discounts & coupons</h1>
             <p className="text-sm text-gray-500 mt-1">Configure auto-applied storefront sales or specific coupon promo codes.</p>
           </div>
           <button

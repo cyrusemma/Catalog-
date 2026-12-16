@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useStoreSettings } from '../../hooks/useStoreSettings'
+import { plainText } from '../../lib/utils'
 
 export interface SEOHeadProps {
   title?: string
@@ -22,7 +23,7 @@ export default function SEOHead({
   const location = useLocation()
   const settings = useStoreSettings()
 
-  const storeName = settings.store_name || 'Catalog by Cyrus'
+  const storeName = plainText(settings.store_name || 'Catalog by Cyrus')
   const defaultDescription =
     settings.tagline ||
     'Discover amazing products curated just for you. Shop our premium catalog with exclusive deals and WhatsApp checkout.'

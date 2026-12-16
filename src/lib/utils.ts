@@ -14,8 +14,10 @@ export function getCurrencySymbol(code: string): string {
   return CURRENCY_SYMBOLS[code] || code
 }
 
-export function formatPrice(amount: number, currency = 'GHS'): string {
-  return `${getCurrencySymbol(currency)} ${amount.toFixed(2)}`
+export function formatPrice(amount: number | null | undefined, currency = 'GHS'): string {
+  // Old or hand-edited rows can hold null or a numeric string; never crash on them.
+  const value = Number(amount)
+  return `${getCurrencySymbol(currency)} ${(Number.isFinite(value) ? value : 0).toFixed(2)}`
 }
 
 type FlashSaleFields = Pick<Product, 'selling_price' | 'flash_sale_price' | 'flash_sale_ends_at'>
@@ -317,4 +319,13 @@ function playChime(ctx: AudioContext) {
       osc3.stop(now3 + 0.6)
     } catch {}
   }, 180)
+}
+
+/**
+ * Turns "fancy" Unicode letters (e.g. 𝓒𝓪𝓽𝓪𝓵𝓸𝓰, used to fake a script font)
+ * back into plain text. Use it wherever text is read rather than seen:
+ * browser tab titles, search-engine tags, share text, screen readers.
+ */
+export function plainText(value: string): string {
+  return value.normalize('NFKC')
 }

@@ -164,8 +164,7 @@ export default function AdminProducts() {
       <div className="p-8 pb-32">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <p className="text-gray-400 text-sm mb-1">Products</p>
-            <h1 className="text-2xl font-bold text-gray-900">Products</h1>
+                        <h1 className="text-2xl font-bold text-gray-900">Products</h1>
           </div>
           <Link to="/admin/products/new" className="flex items-center gap-2 bg-brand-400 hover:bg-brand-500 text-white font-semibold px-4 py-2.5 rounded-xl transition-colors text-sm">
             <Plus size={16} /> Add Product
