@@ -4,7 +4,7 @@ export type ColorTheme = 'golden' | 'rose' | 'turquoise' | 'aurora'
 export type Mode = 'light' | 'dark' | 'system'
 
 export const COLOR_THEMES: { value: ColorTheme; label: string; swatchClass: string; subtitle: string; primaryHex: string }[] = [
-  { value: 'golden', label: 'Golden Brown', swatchClass: 'bg-gradient-to-br from-[#f4d48e] to-[#b86d08]', subtitle: 'Warm amber', primaryHex: '#d4820a' },
+  { value: 'golden', label: 'Marigold', swatchClass: 'bg-gradient-to-br from-[#ffd57a] to-[#b35f00]', subtitle: 'Clean, warm accent', primaryHex: '#d97c00' },
   { value: 'rose', label: 'Rose', swatchClass: 'bg-gradient-to-br from-[#f7c3d0] to-[#b54a73]', subtitle: 'Dusty rose', primaryHex: '#b54a73' },
   { value: 'turquoise', label: 'Turquoise', swatchClass: 'bg-gradient-to-br from-[#9fe8df] to-[#0c8577]', subtitle: 'Cool aqua', primaryHex: '#0c8577' },
   { value: 'aurora', label: 'Pastel Pasture', swatchClass: 'bg-gradient-to-b from-[#8bcdec] via-[#f0cbe1] to-[#a9e29a]', subtitle: 'Pastel gradient', primaryHex: '#8bcdec' },
@@ -15,7 +15,7 @@ const MODE_KEY = 'catalog-mode'
 const LEGACY_KEY = 'catalog-theme'
 
 const THEME_META_COLORS: Record<ColorTheme, { light: string; dark: string }> = {
-  golden: { light: '#fdfbf7', dark: '#0f0a05' },
+  golden: { light: '#f6f6f3', dark: '#0e0f11' },
   rose: { light: '#fff5f7', dark: '#1e0e14' },
   turquoise: { light: '#f0fdfa', dark: '#071f1c' },
   aurora: { light: '#f8fbff', dark: '#0c151c' },
@@ -58,7 +58,7 @@ export function applyTheme(color: ColorTheme, mode: Mode) {
   for (const c of ALL_THEME_CLASSES) root.classList.toggle(c, c === target)
 
   // Sync mobile browser status bar and notch color
-  const metaColor = THEME_META_COLORS[color]?.[effectiveMode] || (effectiveMode === 'dark' ? '#0f0a05' : '#fdfbf7')
+  const metaColor = THEME_META_COLORS[color]?.[effectiveMode] || (effectiveMode === 'dark' ? '#0e0f11' : '#f6f6f3')
   let metaTheme = document.querySelector('meta[name="theme-color"]')
   if (!metaTheme) {
     metaTheme = document.createElement('meta')

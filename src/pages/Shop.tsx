@@ -1107,7 +1107,7 @@ export default function Shop() {
               <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
                 {/* Sort Option */}
                 <section>
-                  <h3 className="text-[10px] uppercase tracking-[0.25em] font-semibold text-dark-800/55 dark:text-white/45 mb-2.5">
+                  <h3 className="text-[13px] font-semibold text-dark-800 dark:text-white mb-2.5">
                     Sort by
                   </h3>
                   <div className="grid grid-cols-2 gap-2">
@@ -1136,7 +1136,7 @@ export default function Shop() {
                 {priceRanges && priceRanges.length > 0 && (
                   <section>
                     <div className="flex items-center justify-between mb-2.5">
-                      <h3 className="text-[10px] uppercase tracking-[0.25em] font-semibold text-dark-800/55 dark:text-white/45">
+                      <h3 className="text-[13px] font-semibold text-dark-800 dark:text-white">
                         Price Bracket
                       </h3>
                       {filters.selectedPriceRanges.length > 0 && (
@@ -1182,7 +1182,7 @@ export default function Shop() {
 
                 {/* Custom Price Range */}
                 <section>
-                  <h3 className="text-[10px] uppercase tracking-[0.25em] font-semibold text-dark-800/55 dark:text-white/45 mb-2.5">
+                  <h3 className="text-[13px] font-semibold text-dark-800 dark:text-white mb-2.5">
                     Custom Price Range ({currencySymbol})
                   </h3>
                   <div className="flex items-center gap-2">
@@ -1210,7 +1210,7 @@ export default function Shop() {
 
                 {/* Product Status Toggles */}
                 <section className="space-y-2">
-                  <h3 className="text-[10px] uppercase tracking-[0.25em] font-semibold text-dark-800/55 dark:text-white/45 mb-2.5">
+                  <h3 className="text-[13px] font-semibold text-dark-800 dark:text-white mb-2.5">
                     Availability & Shipping
                   </h3>
                   {([

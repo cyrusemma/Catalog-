@@ -385,7 +385,7 @@ export default function Navbar() {
                     {/* Matching Categories */}
                     {matchedCategories.length > 0 && (
                       <div className="pb-2 mb-1 p-1">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-dark-800/40 dark:text-white/40 mb-1.5 flex items-center gap-1.5">
+                        <p className="text-xs font-semibold text-dark-800/55 dark:text-white/50 mb-1.5 flex items-center gap-1.5">
                           <Tag size={12} weight="bold" />
                           <span>Categories</span>
                         </p>
@@ -412,7 +412,7 @@ export default function Navbar() {
                     {/* Matching Products */}
                     {matchingProducts.length > 0 ? (
                       <div className="pt-2 space-y-1">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-dark-800/40 dark:text-white/40 px-2 py-1 flex items-center justify-between">
+                        <p className="text-xs font-semibold text-dark-800/55 dark:text-white/50 px-2 py-1 flex items-center justify-between">
                           <span>Products</span>
                           <span>{matchingProducts.length} top matches</span>
                         </p>
@@ -567,7 +567,7 @@ export default function Navbar() {
                   {/* Matching Categories */}
                   {matchedCategories.length > 0 && (
                     <div className="pb-2 mb-1.5 p-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-dark-800/40 dark:text-white/40 mb-1.5 flex items-center gap-1.5">
+                      <p className="text-xs font-semibold text-dark-800/55 dark:text-white/50 mb-1.5 flex items-center gap-1.5">
                         <Tag size={12} weight="bold" />
                         <span>Categories</span>
                       </p>
@@ -593,7 +593,7 @@ export default function Navbar() {
                   {/* Matching Products */}
                   {matchingProducts.length > 0 ? (
                     <div className="pt-2 space-y-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-dark-800/40 dark:text-white/40 px-2 py-1 flex items-center justify-between">
+                      <p className="text-xs font-semibold text-dark-800/55 dark:text-white/50 px-2 py-1 flex items-center justify-between">
                         <span>Products</span>
                         <span>{matchingProducts.length} top matches</span>
                       </p>
@@ -730,7 +730,7 @@ export default function Navbar() {
                     className="absolute right-0 top-full pt-2 w-72 z-50"
                   >
                     <div className="rounded-2xl bg-white/95 dark:bg-dark-900/95 backdrop-blur-xl border border-cream-200 dark:border-white/10 shadow-2xl p-4 text-left pointer-events-auto flex flex-col gap-3">
-                      <p className="text-[10px] font-bold text-dark-800/40 dark:text-white/40 uppercase tracking-wider">Cart Summary ({totalItems})</p>
+                      <p className="text-xs font-semibold text-dark-800/55 dark:text-white/50">Cart Summary ({totalItems})</p>
                       <div className="max-h-48 overflow-y-auto divide-y divide-gray-150/40 dark:divide-white/5 pr-1 scrollbar-thin">
                         {cartItems.slice(0, 3).map((item) => {
                           const priceVal = effectivePrice(item.product)

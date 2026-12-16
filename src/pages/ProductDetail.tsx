@@ -366,7 +366,7 @@ export default function ProductDetail() {
         <div className="flex flex-col min-w-0">
           <div className="flex items-start justify-between gap-3 mb-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-brand-400 text-xs font-bold uppercase tracking-[0.2em]">{product.category}</span>
+              <span className="text-dark-800/60 dark:text-white/55 text-sm font-medium">{product.category}</span>
               {product.is_preorder && (
                 <span className="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                   <Clock size={11} weight="fill" /> PREORDER
@@ -504,7 +504,7 @@ export default function ProductDetail() {
           {product.variants && product.variants.length > 0 && (
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2.5">
-                <p className="text-dark-800/60 dark:text-white/50 text-xs uppercase tracking-[0.2em] font-semibold">
+                <p className="text-dark-800 dark:text-white text-sm font-semibold">
                   Select Option / Variation
                 </p>
                 {selectedVariant && (
@@ -579,7 +579,7 @@ export default function ProductDetail() {
           {product.sizes && product.sizes.length > 0 && (
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-dark-800/60 dark:text-white/50 text-xs uppercase tracking-[0.2em] font-semibold">
+                <p className="text-dark-800 dark:text-white text-sm font-semibold">
                   Size
                 </p>
                 {selectedSize && (
@@ -622,7 +622,7 @@ export default function ProductDetail() {
           {product.colors && product.colors.length > 0 && (
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
-                <p className="text-dark-800/60 dark:text-white/50 text-xs uppercase tracking-[0.2em] font-semibold">
+                <p className="text-dark-800 dark:text-white text-sm font-semibold">
                   Color
                 </p>
                 {selectedColor && (
@@ -794,7 +794,7 @@ export default function ProductDetail() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <span className="text-[10px] text-dark-800/40 dark:text-white/35 font-bold uppercase tracking-wider block">Seller</span>
+                  <span className="text-xs text-dark-800/50 dark:text-white/45 font-medium block">Seller</span>
                   <Link
                     to={`/s/${product.store.slug}`}
                     className="text-sm font-bold text-dark-800 dark:text-white hover:text-brand-400 transition-colors truncate block"

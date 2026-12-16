@@ -1,6 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  ArrowRight,
   Images,
   MagnifyingGlass,
   ShoppingBagOpen,
@@ -390,10 +389,7 @@ export default function Home() {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="w-full max-w-7xl mx-auto px-3.5 sm:px-4 pt-3 pb-6 sm:pt-6 sm:pb-12 relative z-30 overflow-hidden"
       >
-        <div className="w-full max-w-full relative rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-7 lg:p-11 overflow-hidden bg-gradient-to-br from-cream-100/90 via-cream-50 to-white dark:from-[#18130e] dark:via-dark-900 dark:to-dark-900 border border-cream-200/80 dark:border-white/10 shadow-sm">
-          {/* Subtle warm backdrop glow - compact & non-distracting */}
-          <div className="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-brand-400/10 dark:bg-amber-500/10 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-emerald-500/10 dark:bg-emerald-500/5 blur-3xl pointer-events-none" />
+        <div className="w-full max-w-full relative rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-7 lg:p-11 overflow-hidden bg-white dark:bg-dark-800 border border-cream-200/80 dark:border-white/10 shadow-sm">
 
           <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
             {/* Left Column: Headline, concise support copy, clear CTAs */}
@@ -504,9 +500,6 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4">
             <div className="flex items-end justify-between mb-3 sm:mb-5">
               <div>
-                <span className="block text-[var(--hero-accent)] text-[11px] uppercase tracking-[0.28em] font-semibold mb-1.5">
-                  Browse by category
-                </span>
                 <h2 className="text-xl sm:text-3xl font-display font-semibold tracking-[-0.02em] text-dark-800 dark:text-white">
                   Find your style
                 </h2>
@@ -536,7 +529,7 @@ export default function Home() {
         </section>
       )}
 
-      {/* ── From Shops You Follow ──────────────────────────────────────────── */}
+      {/* ── From shops you follow ──────────────────────────────────────────── */}
       {followedProducts && followedProducts.length > 0 && (
         <motion.section
           initial={reduceMotion ? false : { opacity: 0, y: 24 }}
@@ -547,18 +540,15 @@ export default function Home() {
         >
           <div className="max-w-7xl mx-auto px-4 flex items-end justify-between mb-4 sm:mb-8">
             <div>
-              <span className="block text-[var(--hero-accent)] text-[11px] uppercase tracking-[0.28em] font-semibold mb-1.5 sm:mb-2.5 flex items-center gap-2">
-                <Storefront size={12} weight="fill" /> Followed Sellers
-              </span>
               <h2 className="text-2xl sm:text-4xl lg:text-5xl font-display font-semibold tracking-[-0.02em] text-dark-800 dark:text-white">
-                From Shops You Follow
+                From shops you follow
               </h2>
             </div>
             <Link
               to="/account"
               className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-dark-800/70 dark:text-white/70 hover:text-[var(--hero-accent)] transition-colors"
             >
-              Manage sellers <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
+              Manage sellers
             </Link>
           </div>
           <div className="max-w-7xl mx-auto px-4">
@@ -571,7 +561,7 @@ export default function Home() {
         </motion.section>
       )}
 
-      {/* New Arrivals */}
+      {/* New arrivals */}
       {newProducts && newProducts.length > 0 && (
         <motion.section
           initial={reduceMotion ? false : { opacity: 0, y: 24 }}
@@ -582,18 +572,15 @@ export default function Home() {
         >
           <div className="max-w-7xl mx-auto px-4 flex items-end justify-between mb-4 sm:mb-8">
             <div>
-              <span className="block text-[var(--hero-accent)] text-[11px] uppercase tracking-[0.28em] font-semibold mb-1.5 sm:mb-2.5">
-                Just Dropped
-              </span>
               <h2 className="text-2xl sm:text-4xl lg:text-5xl font-display font-semibold tracking-[-0.02em] text-dark-800 dark:text-white">
-                New Arrivals
+                New arrivals
               </h2>
             </div>
             <Link
               to="/shop"
               className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-dark-800/70 dark:text-white/70 hover:text-[var(--hero-accent)] transition-colors"
             >
-              View all <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
+              View all
             </Link>
           </div>
           <div className="max-w-7xl mx-auto px-4">
@@ -617,18 +604,15 @@ export default function Home() {
         >
           <div className="max-w-7xl mx-auto px-4 flex items-end justify-between mb-4 sm:mb-8">
             <div>
-              <span className="block text-[var(--hero-accent)] text-[11px] uppercase tracking-[0.28em] font-semibold mb-1.5 sm:mb-2.5">
-                Featured
-              </span>
               <h2 className="text-2xl sm:text-4xl lg:text-5xl font-display font-semibold tracking-[-0.02em] text-dark-800 dark:text-white">
-                Featured Products
+                Featured products
               </h2>
             </div>
             <Link
               to="/shop"
               className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-dark-800/70 dark:text-white/70 hover:text-[var(--hero-accent)] transition-colors"
             >
-              View all <ArrowRight size={14} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
+              View all
             </Link>
           </div>
           <div className="max-w-7xl mx-auto px-4">
@@ -698,30 +682,22 @@ export default function Home() {
         className="py-8 sm:py-16"
       >
         <div className="max-w-7xl mx-auto px-4">
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-[2.5rem] bg-gradient-to-br from-cream-100/90 via-cream-50 to-white dark:from-[#16120e] dark:via-dark-900 dark:to-dark-900 border border-dark-800/8 dark:border-white/10 p-5 sm:p-10 lg:p-12 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-12">
-            
-            {/* Subtle Warm Ambient Glow */}
-            <div className="absolute -right-20 -top-20 w-80 h-80 bg-brand-400/10 dark:bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-brand-500/10 dark:bg-amber-600/5 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-[2.5rem] bg-white dark:bg-dark-800 border border-dark-800/8 dark:border-white/10 p-5 sm:p-10 lg:p-12 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-12">
 
             {/* Left Column: Editorial Copy & Action */}
             <div className="space-y-3 sm:space-y-4 text-center lg:text-left relative z-10 max-w-xl w-full">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-400/10 dark:bg-white/10 border border-brand-400/20 dark:border-white/15 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-brand-600 dark:text-amber-300 backdrop-blur-sm">
-                <Images size={13} weight="bold" /> CURATED LOOKBOOK
-              </span>
               <h2 className="text-xl sm:text-3xl lg:text-4xl font-display font-bold text-dark-800 dark:text-white tracking-tight leading-tight">
-                Explore the Visual Gallery
+                Browse by picture
               </h2>
               <p className="text-xs sm:text-sm text-dark-800/70 dark:text-white/70 leading-relaxed">
-                Prefer an image-first, high-density catalog view? Browse full collections in grid, magazine, or compact list layouts to discover your next favorite piece.
+                See every product as a big photo grid. Good when you know it when you see it.
               </p>
               <div className="pt-2 flex justify-center lg:justify-start">
                 <Link
                   to="/gallery"
                   className="group inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 sm:px-7 py-3 sm:py-3.5 bg-dark-900 hover:bg-dark-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-dark-900 font-bold rounded-xl sm:rounded-2xl text-sm shadow-lg shadow-black/10 dark:shadow-amber-500/20 transition-all transform hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
                 >
-                  <span>Open Visual Gallery</span>
-                  <ArrowRight size={16} weight="bold" className="group-hover:translate-x-1 transition-transform" />
+                  <span>Open the gallery</span>
                 </Link>
               </div>
             </div>
