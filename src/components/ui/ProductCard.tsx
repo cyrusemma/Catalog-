@@ -223,7 +223,7 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
 
           {/* Category label */}
           {product.category && (
-            <p className={`text-dark-800/38 dark:text-white/38 uppercase tracking-wider font-medium truncate mb-1 ${compact ? 'text-[8px]' : 'text-[9px]'}`}>
+            <p className={`text-dark-800/50 dark:text-white/45 font-medium truncate mb-0.5 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
               {product.category}
             </p>
           )}

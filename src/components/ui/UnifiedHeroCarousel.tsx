@@ -184,7 +184,7 @@ export default function UnifiedHeroCarousel({ products, heroImages = [] }: Unifi
 
                 {/* Overlaid Glass Details */}
                 <div className="relative z-10 p-5 bg-black/40 backdrop-blur-md border-t border-white/10 text-white text-left">
-                  <span className="text-brand-400 text-[9px] uppercase tracking-[0.2em] font-bold block mb-0.5">
+                  <span className="text-white/70 text-[11px] font-medium block mb-0.5">
                     {activeProduct.category || 'Featured'}
                   </span>
                   <h3 className="font-display font-semibold text-base leading-tight text-white line-clamp-1 mb-1">
@@ -297,7 +297,7 @@ export default function UnifiedHeroCarousel({ products, heroImages = [] }: Unifi
                 
                 <motion.div variants={textItemVariants} className="flex items-center gap-2 mb-4">
                   <span className="h-px w-6 bg-brand-400" />
-                  <span className="text-brand-400 text-[10px] sm:text-xs uppercase tracking-[0.25em] font-semibold">
+                  <span className="text-dark-800/60 dark:text-white/60 text-xs sm:text-sm font-medium">
                     {activeProduct.category || 'Featured Collection'}
                   </span>
                 </motion.div>

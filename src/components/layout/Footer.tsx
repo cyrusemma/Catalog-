@@ -129,14 +129,11 @@ export default function Footer() {
                 <p className="font-display font-bold text-base text-dark-800 dark:text-white leading-tight">
                   {settings.store_name}
                 </p>
-                <p className="text-[11px] text-dark-800/38 dark:text-white/32 font-medium mt-0.5">
-                  Curated · Fast · Trusted
-                </p>
               </div>
             </Link>
 
             <p className="text-[13px] text-dark-800/48 dark:text-white/38 leading-relaxed text-center sm:text-left">
-              Handpicked products from verified local merchants. Fast delivery. Real support.
+              Products from local sellers, ordered straight on WhatsApp.
             </p>
 
             {/* Sell CTA */}
@@ -154,7 +151,7 @@ export default function Footer() {
           <div className="flex-1 flex flex-wrap justify-center sm:justify-end gap-8 sm:gap-14">
 
             <div className="flex flex-col gap-2.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-dark-800/30 dark:text-white/28 mb-0.5">
+              <p className="text-[13px] font-semibold text-dark-800 dark:text-white mb-0.5">
                 Navigate
               </p>
               {navLinks.map(({ to, label }) => (
@@ -177,7 +174,7 @@ export default function Footer() {
             </div>
 
             <div className="flex flex-col gap-2.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-dark-800/30 dark:text-white/28 mb-0.5">
+              <p className="text-[13px] font-semibold text-dark-800 dark:text-white mb-0.5">
                 Support
               </p>
               {supportLinks.map(({ to, label }) => (
@@ -228,7 +225,7 @@ export default function Footer() {
           {/* Copyright + Visitor */}
           <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
             {settings.show_visitor_count && visitorCount !== null && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dark-800/[0.04] dark:bg-white/[0.04] border border-dark-800/[0.06] dark:border-white/[0.06] text-[10px] font-medium text-dark-800/38 dark:text-white/32 uppercase tracking-wider">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-dark-800/[0.04] dark:bg-white/[0.04] border border-dark-800/[0.06] dark:border-white/[0.06] text-[11px] font-medium text-dark-800/45 dark:text-white/40">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-55" />
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
