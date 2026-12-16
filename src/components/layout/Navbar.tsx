@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ShoppingCart, Storefront, UserCircle, SquaresFour, MagnifyingGlass, X, Tag, ArrowRight, ArrowUpRight, List } from '@phosphor-icons/react'
+import { ShoppingCart, Storefront, UserCircle, SquaresFour, MagnifyingGlass, X, Tag, ArrowRight, ArrowUpRight, List, House, Images, Heart, Package, CellSignalFull, Question, Info, ChatCircle, type Icon } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { useCartStore } from '../../store/cartStore'
 import { useStoreSettings } from '../../hooks/useStoreSettings'
@@ -15,7 +15,7 @@ import { DATA_BUNDLES_URL } from '../../lib/externalLinks'
 import NotificationButton from '../ui/NotificationButton'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../../lib/supabase'
-import { effectivePrice } from '../../lib/utils'
+import { effectivePrice, plainText } from '../../lib/utils'
 import { useThemeStore } from '../../store/themeStore'
 
 export default function Navbar() {
@@ -25,6 +25,7 @@ export default function Navbar() {
   const cartItems = useCartStore(s => s.items)
   const subtotal = useCartStore(s => s.totalPrice())
   const settings = useStoreSettings()
+  const plainStoreName = plainText(settings?.store_name || 'Catalog')
   const { isLoggedIn, profile, user } = useCustomerSession()
   const openSignIn = useSignInStore(s => s.openModal)
   const formatPrice = useCurrencyFormatter()
@@ -36,6 +37,7 @@ export default function Navbar() {
   const [isMobileSearchActive, setIsMobileSearchActive] = useState(false)
   const [isSearchFocused, setIsSearchFocused] = useState(false)
   const [showCategoriesDrawer, setShowCategoriesDrawer] = useState(false)
+  const closeDrawer = () => setShowCategoriesDrawer(false)
   const mobileInputRef = useRef<HTMLInputElement>(null)
   const desktopInputRef = useRef<HTMLInputElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
@@ -213,109 +215,137 @@ export default function Navbar() {
             onClick={() => setShowCategoriesDrawer(false)}
           />
 
-          {/* Drawer Panel */}
-          <motion.div
+          {/* Drawer Panel: one scroll area so everything is reachable on short phones */}
+          <motion.nav
             key="cat-drawer"
+            aria-label="Menu"
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-            className="fixed left-0 top-0 bottom-0 z-[61] w-[min(320px,85vw)] bg-white dark:bg-dark-900 shadow-2xl flex flex-col overflow-hidden"
+            className="fixed left-0 top-0 bottom-0 z-[61] w-[min(320px,85vw)] bg-white dark:bg-dark-900 shadow-2xl flex flex-col"
           >
-            {/* Drawer Header */}
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-dark-800/[0.07] dark:border-white/[0.07]">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-brand-400/10 border border-brand-400/20 flex items-center justify-center text-brand-500">
-                  <Tag size={14} weight="bold" />
-                </div>
-                <span className="font-display font-bold text-base text-dark-800 dark:text-white">Categories</span>
-              </div>
+            <div className="flex items-center justify-between px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-3 border-b border-dark-800/[0.07] dark:border-white/[0.07]">
+              <span className="font-display font-bold text-base text-dark-800 dark:text-white">Menu</span>
               <button
                 type="button"
-                onClick={() => setShowCategoriesDrawer(false)}
-                aria-label="Close categories"
-                className="w-8 h-8 rounded-xl flex items-center justify-center text-dark-800/50 dark:text-white/50 hover:bg-dark-800/[0.06] dark:hover:bg-white/[0.06] transition-colors"
+                onClick={closeDrawer}
+                aria-label="Close menu"
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-dark-800/60 dark:text-white/60 hover:bg-dark-800/[0.06] dark:hover:bg-white/[0.06]"
               >
                 <X size={16} weight="bold" />
               </button>
             </div>
 
-            {/* All Products link */}
-            <div className="px-4 pt-4 pb-2">
-              <Link
-                to="/shop"
-                onClick={() => setShowCategoriesDrawer(false)}
-                className="flex items-center justify-between w-full px-4 py-3 rounded-2xl bg-brand-400 text-white font-bold text-sm shadow-md shadow-brand-400/20 hover:bg-brand-500 transition-colors"
-              >
-                <div className="flex items-center gap-2">
-                  <Storefront size={16} weight="duotone" />
-                  All Products
-                </div>
-                <ArrowRight size={14} weight="bold" />
-              </Link>
-            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-5">
+              {/* Main pages */}
+              <div className="space-y-0.5">
+                {[
+                  { to: '/', label: 'Home', icon: House },
+                  { to: '/shop', label: 'Shop all products', icon: Storefront },
+                  { to: '/gallery', label: 'Gallery', icon: Images },
+                  { to: '/wishlist', label: 'Wishlist', icon: Heart },
+                  { to: '/cart', label: 'Cart', icon: ShoppingCart },
+                ].map(item => (
+                  <DrawerLink key={item.to} to={item.to} icon={item.icon} label={item.label} active={location.pathname === item.to} onClick={closeDrawer} />
+                ))}
+                {isLoggedIn ? (
+                  <>
+                    <DrawerLink to="/account/orders" icon={Package} label="My orders" active={location.pathname === '/account/orders'} onClick={closeDrawer} />
+                    <DrawerLink to="/account" icon={UserCircle} label="My account" active={location.pathname === '/account'} onClick={closeDrawer} />
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => { closeDrawer(); openSignIn() }}
+                    className="flex w-full items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-dark-800/80 dark:text-white/75 hover:bg-dark-800/[0.05] dark:hover:bg-white/[0.06]"
+                  >
+                    <UserCircle size={18} /> Sign in
+                  </button>
+                )}
+              </div>
 
-            {/* Category List */}
-            <div className="flex-1 overflow-y-auto px-4 py-2 space-y-1 scrollbar-thin">
-              {categoryTree && categoryTree.length > 0 ? (
-                topLevelCategories(categoryTree).map((cat) => {
-                  const children = childCategories(categoryTree, cat.id)
-                  return (
-                    <div key={cat.id}>
-                      <Link
-                        to={`/shop/${cat.slug}`}
-                        onClick={() => setShowCategoriesDrawer(false)}
-                        className="flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold text-dark-800/80 dark:text-white/75 hover:bg-brand-400/8 hover:text-brand-600 dark:hover:text-brand-400 transition-all group"
-                      >
-                        <span>{cat.name}</span>
-                        <ArrowUpRight size={13} weight="bold" className="opacity-0 group-hover:opacity-100 transition-opacity text-brand-400" />
-                      </Link>
-                      {children.length > 0 && (
-                        <div className="ml-3 mb-1 pl-3 border-l border-brand-400/15">
-                          {children.map(child => (
-                            <Link
-                              key={child.id}
-                              to={`/shop/${cat.slug}/${child.slug}`}
-                              onClick={() => setShowCategoriesDrawer(false)}
-                              className="flex items-center px-3 py-2 rounded-xl text-xs text-dark-800/55 dark:text-white/50 hover:bg-brand-400/8 hover:text-brand-600 dark:hover:text-brand-400 transition-all"
-                            >
-                              {child.name}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })
-              ) : (
-                <div className="py-10 text-center">
-                  <Tag size={32} weight="duotone" className="text-dark-800/20 dark:text-white/20 mx-auto mb-3" />
-                  <p className="text-sm text-dark-800/40 dark:text-white/40">No categories yet</p>
-                </div>
-              )}
-            </div>
-
-            {/* Footer: Sell link */}
-            <div className="px-4 pb-6 pt-3 border-t border-dark-800/[0.06] dark:border-white/[0.06]">
-              <Link
-                to="/sell"
-                onClick={() => setShowCategoriesDrawer(false)}
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl text-sm font-semibold text-amber-700 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/6 transition-colors"
-              >
-                <Storefront size={15} weight="fill" />
-                Open your free store
-              </Link>
+              {/* Data bundles: a separate shop, so it opens in a new tab */}
               <a
                 href={DATA_BUNDLES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setShowCategoriesDrawer(false)}
-                className="mt-2 flex items-center justify-center w-full py-2.5 rounded-2xl text-sm font-medium text-dark-800/60 dark:text-white/55 hover:text-dark-800 dark:hover:text-white transition-colors"
+                onClick={closeDrawer}
+                className="flex items-center gap-3 rounded-2xl bg-dark-800 dark:bg-white/[0.07] p-3.5 text-white hover:bg-dark-700 transition-colors"
               >
-                Buy data bundles
+                <span className="w-10 h-10 rounded-xl bg-brand-400 flex items-center justify-center flex-shrink-0">
+                  <CellSignalFull size={20} weight="bold" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-semibold">Buy data bundles</span>
+                  <span className="block text-xs text-white/60">Top up your data. Opens our data shop.</span>
+                </span>
+                <ArrowUpRight size={16} className="text-white/60 flex-shrink-0" />
               </a>
+
+              {/* Categories */}
+              {categoryTree && categoryTree.length > 0 && (
+                <div>
+                  <p className="px-3 pb-1.5 text-xs font-medium text-dark-800/45 dark:text-white/40">Categories</p>
+                  <div className="space-y-0.5">
+                    {topLevelCategories(categoryTree).map(cat => {
+                      const children = childCategories(categoryTree, cat.id)
+                      return (
+                        <div key={cat.id}>
+                          <Link
+                            to={`/shop/${cat.slug}`}
+                            onClick={closeDrawer}
+                            className="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-dark-800/80 dark:text-white/75 hover:bg-dark-800/[0.05] dark:hover:bg-white/[0.06]"
+                          >
+                            {cat.name}
+                          </Link>
+                          {children.length > 0 && (
+                            <div className="ml-4 pl-3 border-l border-dark-800/10 dark:border-white/10">
+                              {children.map(child => (
+                                <Link
+                                  key={child.id}
+                                  to={`/shop/${cat.slug}/${child.slug}`}
+                                  onClick={closeDrawer}
+                                  className="flex items-center px-3 py-2 rounded-xl text-[13px] text-dark-800/60 dark:text-white/55 hover:bg-dark-800/[0.05] dark:hover:bg-white/[0.06]"
+                                >
+                                  {child.name}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Sell */}
+              <Link
+                to="/sell"
+                onClick={closeDrawer}
+                className="flex items-center gap-3 rounded-2xl border border-dark-800/10 dark:border-white/10 p-3.5 hover:bg-dark-800/[0.03] dark:hover:bg-white/[0.04]"
+              >
+                <span className="w-10 h-10 rounded-xl bg-brand-400/10 text-brand-600 dark:text-brand-400 flex items-center justify-center flex-shrink-0">
+                  <Storefront size={20} weight="fill" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-dark-800 dark:text-white">Sell on {plainStoreName}</span>
+                  <span className="block text-xs text-dark-800/55 dark:text-white/50">Open your own store for free</span>
+                </span>
+              </Link>
+
+              {/* Help */}
+              <div>
+                <p className="px-3 pb-1.5 text-xs font-medium text-dark-800/45 dark:text-white/40">Help</p>
+                <div className="space-y-0.5">
+                  <DrawerLink to="/faq" icon={Question} label="FAQs" active={location.pathname === '/faq'} onClick={closeDrawer} />
+                  <DrawerLink to="/about" icon={Info} label="About us" active={location.pathname === '/about'} onClick={closeDrawer} />
+                  <DrawerLink to="/feedback" icon={ChatCircle} label="Send feedback" active={location.pathname === '/feedback'} onClick={closeDrawer} />
+                </div>
+              </div>
             </div>
-          </motion.div>
+          </motion.nav>
         </>
       )}
     </AnimatePresence>
@@ -798,5 +828,23 @@ export default function Navbar() {
       </div>
     </div>
     </>
+  )
+}
+
+function DrawerLink({ to, icon: IconCmp, label, active, onClick }: { to: string; icon: Icon; label: string; active?: boolean; onClick: () => void }) {
+  return (
+    <Link
+      to={to}
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+        active
+          ? 'bg-brand-400/10 text-brand-700 dark:text-brand-300'
+          : 'text-dark-800/80 dark:text-white/75 hover:bg-dark-800/[0.05] dark:hover:bg-white/[0.06]'
+      }`}
+    >
+      <IconCmp size={18} weight={active ? 'fill' : 'regular'} />
+      {label}
+    </Link>
   )
 }

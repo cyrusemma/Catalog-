@@ -5,6 +5,8 @@ import {
   ShoppingBagOpen,
   Storefront,
   X,
+  CellSignalFull,
+  ArrowUpRight,
 } from '@phosphor-icons/react'
 import { motion, useReducedMotion, AnimatePresence } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -20,6 +22,7 @@ import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
 import { useSwipe } from '../hooks/useSwipe'
 import { supabase } from '../lib/supabase'
 import SEOHead from '../components/layout/SEOHead'
+import { DATA_BUNDLES_URL } from '../lib/externalLinks'
 
 export default function Home() {
   const settings = useStoreSettings()
@@ -528,6 +531,27 @@ export default function Home() {
           </div>
         </section>
       )}
+
+      {/* Data bundles: a side shop, kept small so products stay first */}
+      <section className="px-4 pb-2 sm:pb-4">
+        <div className="max-w-7xl mx-auto">
+          <a
+            href={DATA_BUNDLES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-center gap-3 rounded-2xl bg-white dark:bg-dark-800 border border-dark-800/10 dark:border-white/10 px-4 py-3 hover:border-dark-800/25 dark:hover:border-white/25 transition-colors"
+          >
+            <span className="w-9 h-9 rounded-xl bg-brand-400 text-white flex items-center justify-center flex-shrink-0">
+              <CellSignalFull size={18} weight="bold" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold text-dark-800 dark:text-white">Need data? Buy bundles here</span>
+              <span className="block text-xs text-dark-800/55 dark:text-white/50">Quick top-ups from our data shop. Opens in a new tab.</span>
+            </span>
+            <ArrowUpRight size={16} className="text-dark-800/40 dark:text-white/40 group-hover:text-dark-800 dark:group-hover:text-white flex-shrink-0" />
+          </a>
+        </div>
+      </section>
 
       {/* ── From shops you follow ──────────────────────────────────────────── */}
       {followedProducts && followedProducts.length > 0 && (

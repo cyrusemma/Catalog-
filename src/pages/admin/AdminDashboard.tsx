@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useAdminContext } from '../../hooks/useAdminContext'
 import { 
   Package, 
@@ -14,8 +14,7 @@ import {
   BarChart3, 
   Star, 
   Store, 
-  Calendar, 
-  ChevronDown 
+  ChevronRight
 } from 'lucide-react'
 import { 
   LineChart, 
@@ -45,8 +44,9 @@ export default function AdminDashboard() {
     queryFn: async () => {
       const storeId = context?.storeId
       const isAdmin = context?.isAdmin
-      // Only fetch the window being shown; "All time" (0) fetches everything.
-      const since = timeframe === 0 ? null : new Date(Date.now() - timeframe * 864e5).toISOString()
+      // Fetch the window being shown plus the one before it (for the
+      // "vs previous period" change); "All time" (0) fetches everything.
+      const since = timeframe === 0 ? null : new Date(Date.now() - 2 * timeframe * 864e5).toISOString()
 
       const [productsData, ordersData, reviewsData, visitsData] = await Promise.all([
         fetchAllRows<any>(() => {
@@ -78,6 +78,8 @@ export default function AdminDashboard() {
       }
     },
     enabled: !!context,
+    // Keep the old numbers on screen while a new period loads.
+    placeholderData: keepPreviousData,
   })
 
   const { data: recentProducts } = useQuery({
@@ -114,6 +116,15 @@ export default function AdminDashboard() {
       if (timeframe === 0) return true
       return new Date(v.created_at) >= limitDate
     })
+
+    // The equal-length period just before this one.
+    const prevStart = new Date(limitDate.getTime() - timeframe * 864e5)
+    const inPrev = (iso: string) => timeframe !== 0 && new Date(iso) >= prevStart && new Date(iso) < limitDate
+    const prevOrders = ordersData.filter((o: any) => inPrev(o.created_at))
+    const prevRevenue = prevOrders
+      .filter((o: any) => isRevenueStatus(o.status))
+      .reduce((sum: number, o: any) => sum + (Number(o.total) || 0), 0)
+    const prevVisits = visitsData.filter((v: any) => inPrev(v.created_at)).length
 
     const revenue = filteredOrders
       .filter((o: any) => isRevenueStatus(o.status))
@@ -170,6 +181,9 @@ export default function AdminDashboard() {
       publishedProducts: productsData.filter((p: any) => p.is_published).length,
       ordersCount: filteredOrders.length,
       pendingCount,
+      prevRevenue,
+      prevOrdersCount: prevOrders.length,
+      prevVisits,
       reviewsCount: reviewsData.length,
       revenue,
       visitsCount: filteredVisits.length,
@@ -191,20 +205,44 @@ export default function AdminDashboard() {
     { label: 'Store Settings', desc: 'Name, WhatsApp, colors', icon: Settings, color: 'bg-gray-400', to: '/admin/settings' },
   ]
 
-  const revenueCard = {
-    label: 'Revenue',
-    value: stats ? formatPrice(stats.revenue, context?.currency) : '—',
-    sub: 'Confirmed to delivered',
-    icon: TrendingUp,
-  }
-  const statCards: { label: string; value: string | number; sub?: string; icon: typeof Package }[] = [
-    { label: 'Products', value: stats?.totalProducts ?? '—', sub: stats ? `${stats.publishedProducts} live` : undefined, icon: Package },
-    { label: 'Orders', value: stats?.ordersCount ?? '—', sub: stats ? `${stats.pendingCount} pending` : undefined, icon: ShoppingBag },
-    revenueCard,
-    ...(context?.isAdmin ? [
-      { label: 'Visits', value: stats ? stats.visitsCount.toLocaleString() : '—', sub: stats ? `${stats.uniqueVisitors.toLocaleString()} unique` : undefined, icon: Users },
-      { label: 'Site reviews', value: stats?.reviewsCount ?? '—', icon: MessageSquareQuote },
-    ] : []),
+  type StatCard = { label: string; value: string | number; sub?: string; icon: typeof Package; to?: string; current?: number; previous?: number; primary?: boolean }
+  const hasPrev = timeframe !== 0
+  const statCards: StatCard[] = [
+    {
+      label: 'Revenue', primary: true, to: '/admin/orders', icon: TrendingUp,
+      value: stats ? formatPrice(stats.revenue, context?.currency) : '—',
+      sub: 'Confirmed to delivered',
+      current: stats?.revenue, previous: hasPrev ? stats?.prevRevenue : undefined,
+    },
+    {
+      label: 'Orders', to: '/admin/orders', icon: ShoppingBag,
+      value: stats?.ordersCount ?? '—',
+      sub: stats ? `${stats.pendingCount} waiting for you` : undefined,
+      current: stats?.ordersCount, previous: hasPrev ? stats?.prevOrdersCount : undefined,
+    },
+    ...(context?.isAdmin ? [{
+      label: 'Visits', icon: Users,
+      value: stats ? stats.visitsCount.toLocaleString() : '—',
+      sub: stats ? `${stats.uniqueVisitors.toLocaleString()} unique people` : undefined,
+      current: stats?.visitsCount, previous: hasPrev ? stats?.prevVisits : undefined,
+    }] : []),
+    {
+      label: 'Products', to: '/admin/products', icon: Package,
+      value: stats?.totalProducts ?? '—',
+      sub: stats ? `${stats.publishedProducts} live in the shop` : undefined,
+    },
+    ...(context?.isAdmin ? [{
+      label: 'Site reviews', to: '/admin/reviews', icon: MessageSquareQuote,
+      value: stats?.reviewsCount ?? '—', sub: 'All time',
+    }] : []),
+  ]
+  const periodLabel = timeframe === 0 ? 'all time' : timeframe === 1 ? 'yesterday' : `previous ${timeframe} days`
+  const periods = [
+    { value: 1, label: 'Today' },
+    { value: 7, label: '7 days' },
+    { value: 30, label: '30 days' },
+    { value: 90, label: '90 days' },
+    { value: 0, label: 'All time' },
   ]
   const currencySymbol = getCurrencySymbol(context?.currency || 'GHS')
 
@@ -239,23 +277,6 @@ export default function AdminDashboard() {
           </div>
           
           <div className="flex flex-wrap items-center gap-3">
-            <div className="relative">
-              <select
-                title="Select timeframe"
-                value={timeframe}
-                onChange={(e) => setTimeframe(Number(e.target.value))}
-                className="bg-white border border-gray-200 text-gray-900 text-sm font-semibold rounded-xl pl-10 pr-8 py-2 outline-none focus:border-brand-400 appearance-none cursor-pointer shadow-sm"
-              >
-                <option value={1}>Today</option>
-                <option value={7}>Last 7 days</option>
-                <option value={30}>Last 30 days</option>
-                <option value={90}>Last 90 days</option>
-                <option value={0}>All time</option>
-              </select>
-              <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-              <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-
             <Link
               to="/admin/products/new"
               className="flex items-center gap-1.5 bg-brand-400 hover:bg-brand-500 text-white font-semibold px-4 py-2 rounded-xl transition-colors text-xs sm:text-sm flex-shrink-0 shadow-sm shadow-brand-400/20"
@@ -266,48 +287,65 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Stats */}
-        <section className="mb-6" aria-label="At a glance">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
-            {statCards.map(card => (
-              <div
-                key={card.label}
-                className="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 flex flex-col gap-1"
+        {/* Period picker: pinned so it stays in reach next to the chart */}
+        <div className="sticky top-14 lg:top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-2.5 mb-4 bg-[var(--admin-bg)]/95 backdrop-blur">
+          <div role="tablist" aria-label="Time period" className="inline-flex max-w-full overflow-x-auto rounded-xl bg-white border border-gray-200 p-1 gap-0.5">
+            {periods.map(p => (
+              <button
+                key={p.value}
+                type="button"
+                role="tab"
+                aria-selected={timeframe === p.value}
+                onClick={() => setTimeframe(p.value)}
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  timeframe === p.value ? 'bg-gray-900 text-white' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                }`}
               >
-                <div className="flex items-center gap-1.5 text-gray-500">
-                  <card.icon size={14} className="flex-shrink-0" />
-                  <p className="text-xs font-medium truncate">{card.label}</p>
-                </div>
-                <p className="text-lg sm:text-2xl font-bold text-gray-900 leading-tight tabular-nums break-words">
-                  {card.value}
-                </p>
-                {card.sub && <p className="text-[11px] text-gray-400 tabular-nums">{card.sub}</p>}
-              </div>
+                {p.label}
+              </button>
             ))}
           </div>
-        </section>
+        </div>
 
-        {/* Quick Actions */}
-        <section className="mb-6">
-          <h2 className="text-sm font-semibold text-gray-900 mb-2.5 px-1">Quick actions</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-            {quickActions.map(action => (
-              <Link
-                key={action.label}
-                to={action.to}
-                className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 hover:border-brand-400/30 hover:shadow-sm transition-all flex items-center gap-3 group"
-              >
-                <div className="w-10 h-10 sm:w-11 sm:h-11 bg-gray-100 text-gray-600 group-hover:bg-brand-400 group-hover:text-white transition-colors rounded-xl flex items-center justify-center flex-shrink-0">
-                  <action.icon size={17} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-gray-900 font-medium text-sm leading-tight">{action.label}</p>
-                  <p className="text-gray-400 text-[11px] mt-0.5 line-clamp-2">{action.desc}</p>
-                </div>
-                <ArrowRight size={14} className="text-gray-300 group-hover:text-brand-400 transition-colors flex-shrink-0 hidden sm:block" />
-              </Link>
-            ))}
+        {/* Stats: tap a card to open the page behind it */}
+        <section className="mb-6" aria-label="At a glance">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
+            {statCards.map(card => {
+              const body = (
+                <>
+                  <div className={`flex items-center justify-between gap-2 ${card.primary ? 'text-white/70' : 'text-gray-500'}`}>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <card.icon size={14} className="flex-shrink-0" />
+                      <span className="text-xs font-medium truncate">{card.label}</span>
+                    </span>
+                    {card.to && <ChevronRight size={14} className="flex-shrink-0 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition" />}
+                  </div>
+                  <p className={`mt-1.5 text-xl sm:text-2xl font-bold leading-tight tabular-nums break-words ${card.primary ? 'text-white' : 'text-gray-900'}`}>
+                    {card.value}
+                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    {card.previous !== undefined && card.current !== undefined && (
+                      <Delta current={card.current} previous={card.previous} onDark={card.primary} />
+                    )}
+                    {card.sub && <span className={`text-[11px] ${card.primary ? 'text-white/60' : 'text-gray-400'}`}>{card.sub}</span>}
+                  </div>
+                </>
+              )
+              const cls = `group rounded-2xl p-3.5 sm:p-4 flex flex-col transition-colors ${
+                card.primary ? 'col-span-2 lg:col-span-1 bg-gray-900 hover:bg-gray-800' : 'bg-white border border-gray-100'
+              } ${card.to && !card.primary ? 'hover:border-gray-300' : ''}`
+              return card.to ? (
+                <Link key={card.label} to={card.to} className={cls} aria-label={`${card.label}: ${card.value}. Open ${card.label.toLowerCase()}`}>
+                  {body}
+                </Link>
+              ) : (
+                <div key={card.label} className={cls}>{body}</div>
+              )
+            })}
           </div>
+          {timeframe !== 0 && (
+            <p className="mt-2 px-1 text-[11px] text-gray-400">Changes are compared with the {periodLabel}.</p>
+          )}
         </section>
 
         {/* Charts & Analytics */}
@@ -503,6 +541,29 @@ export default function AdminDashboard() {
           </div>
         </section>
 
+        {/* Quick Actions */}
+        <section className="mb-6">
+          <h2 className="text-sm font-semibold text-gray-900 mb-2.5 px-1">Quick actions</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            {quickActions.map(action => (
+              <Link
+                key={action.label}
+                to={action.to}
+                className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-100 hover:border-brand-400/30 hover:shadow-sm transition-all flex items-center gap-3 group"
+              >
+                <div className="w-10 h-10 sm:w-11 sm:h-11 bg-gray-100 text-gray-600 group-hover:bg-brand-400 group-hover:text-white transition-colors rounded-xl flex items-center justify-center flex-shrink-0">
+                  <action.icon size={17} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-gray-900 font-medium text-sm leading-tight">{action.label}</p>
+                  <p className="text-gray-400 text-[11px] mt-0.5 line-clamp-2">{action.desc}</p>
+                </div>
+                <ArrowRight size={14} className="text-gray-300 group-hover:text-brand-400 transition-colors flex-shrink-0 hidden sm:block" />
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {/* Recent Products */}
         <section className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
           <div className="flex items-center justify-between p-4 sm:p-5 border-b border-gray-100">
@@ -543,5 +604,21 @@ export default function AdminDashboard() {
         </section>
       </div>
     </AdminLayout>
+  )
+}
+
+/** Small "+12%" / "-5%" badge comparing this period with the one before. */
+function Delta({ current, previous, onDark }: { current: number; previous: number; onDark?: boolean }) {
+  if (previous === 0 && current === 0) return null
+  if (previous === 0) {
+    return <span className={`text-[11px] font-semibold ${onDark ? 'text-emerald-300' : 'text-emerald-600'}`}>New</span>
+  }
+  const pct = Math.round(((current - previous) / previous) * 100)
+  const up = pct >= 0
+  const color = up ? (onDark ? 'text-emerald-300' : 'text-emerald-600') : (onDark ? 'text-red-300' : 'text-red-600')
+  return (
+    <span className={`text-[11px] font-semibold tabular-nums ${color}`} title={`Previous period: ${previous.toLocaleString()}`}>
+      {up ? '▲' : '▼'} {Math.abs(pct)}%
+    </span>
   )
 }

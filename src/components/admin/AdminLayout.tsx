@@ -239,7 +239,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </button>
       </div>
 
-      <nav className="flex-1 min-h-0 p-3 space-y-3 overflow-y-auto">
+      <nav className="flex-1 p-3 space-y-3">
         {visibleGroups.map((group, gi) => (
         <div key={group.label ?? gi} className="space-y-0.5">
         {group.label && <p className="px-3 pb-1 text-xs font-medium text-gray-400">{group.label}</p>}
@@ -374,7 +374,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </header>
 
       {/* Desktop sidebar (persistent) */}
-      <aside className="hidden lg:flex w-56 bg-white border-r border-gray-100 flex-col fixed inset-y-0 z-30">
+      <aside className="hidden lg:flex w-56 bg-white border-r border-gray-100 flex-col fixed inset-y-0 z-30 overflow-y-auto overscroll-contain">
         {SidebarBody}
       </aside>
 
@@ -397,7 +397,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-              className="lg:hidden fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-white border-r border-gray-100 flex flex-col z-50 safe-top"
+              className="lg:hidden fixed inset-y-0 left-0 w-72 max-w-[85vw] h-dvh bg-white border-r border-gray-100 flex flex-col z-50 safe-top overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]"
             >
               {SidebarBody}
             </motion.aside>
