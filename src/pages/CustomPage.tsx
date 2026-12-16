@@ -4,6 +4,7 @@ import { useCustomPage } from '../hooks/useCms'
 import SEOHead from '../components/layout/SEOHead'
 import Breadcrumbs from '../components/ui/Breadcrumbs'
 import { ArrowLeft, AlertCircle } from 'lucide-react'
+import { sanitizeHtml } from '../lib/sanitizeHtml'
 
 
 interface CustomPageProps {
@@ -70,7 +71,7 @@ export default function CustomPage({ forcedSlug }: CustomPageProps) {
 
             <div 
               className="prose-content leading-relaxed text-dark-800/80 dark:text-white/80"
-              dangerouslySetInnerHTML={{ __html: pageData.content_html }} 
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData.content_html) }} 
             />
           </div>
         ) : slug === 'about' ? (

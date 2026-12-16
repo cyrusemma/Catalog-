@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import SEOHead from '../components/layout/SEOHead'
 import { useStoreSettings } from '../hooks/useStoreSettings'
 import { useCustomPage } from '../hooks/useCms'
+import { sanitizeHtml } from '../lib/sanitizeHtml'
 
 export default function Terms() {
   const settings = useStoreSettings()
@@ -149,7 +150,7 @@ export default function Terms() {
           <div className="bg-white dark:bg-dark-800/80 rounded-3xl border border-brand-400/10 p-6 sm:p-10 shadow-sm">
             <div 
               className="prose prose-brand dark:prose-invert max-w-none leading-relaxed text-dark-800/80 dark:text-white/80"
-              dangerouslySetInnerHTML={{ __html: pageData.content_html }} 
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData.content_html) }} 
             />
           </div>
         ) : (
