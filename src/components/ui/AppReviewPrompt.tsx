@@ -6,7 +6,7 @@
  * trigger at a "happy moment" after real interaction, never on first load.
  *
  * Engagement signals tracked in localStorage:
- *  - session_count         ← incremented every page load
+ *  - session_count         ← incremented once per browser session (a visit)
  *  - products_viewed       ← incremented when user views a product detail
  *  - cart_interactions     ← incremented when user adds to cart
  *  - orders_placed         ← incremented when user completes an order
@@ -38,6 +38,13 @@ const EK = {
 } as const
 
 export function trackSession() {
+  // Count a visit once per browser session, not on every full page load:
+  // opening a second link must not make a first-time visitor look like a
+  // returning one.
+  try {
+    if (sessionStorage.getItem('app_session_counted')) return
+    sessionStorage.setItem('app_session_counted', '1')
+  } catch { /* storage blocked: fall through and count */ }
   const count = parseInt(localStorage.getItem(EK.sessions) || '0', 10)
   localStorage.setItem(EK.sessions, String(count + 1))
   if (!localStorage.getItem(EK.firstVisitAt)) {
@@ -45,14 +52,35 @@ export function trackSession() {
   }
 }
 
+/** Fired on window whenever an engagement signal is recorded. */
+export const ENGAGEMENT_EVENT = 'catalog:engagement'
+
+function notifyEngagement() {
+  window.dispatchEvent(new Event(ENGAGEMENT_EVENT))
+}
+
 export function trackProductView() {
   const count = parseInt(localStorage.getItem(EK.productsViewed) || '0', 10)
   localStorage.setItem(EK.productsViewed, String(count + 1))
+  notifyEngagement()
 }
 
 export function trackCartInteraction() {
   const count = parseInt(localStorage.getItem(EK.cartInteractions) || '0', 10)
   localStorage.setItem(EK.cartInteractions, String(count + 1))
+  notifyEngagement()
+}
+
+/**
+ * True once a visitor has shown real interest: a return visit, something
+ * added to the cart, or a few products viewed. Used to hold back prompts
+ * (like "install the app") from first-time visitors.
+ */
+export function hasEngaged(): boolean {
+  const sessions = parseInt(localStorage.getItem(EK.sessions) || '0', 10)
+  const productsViewed = parseInt(localStorage.getItem(EK.productsViewed) || '0', 10)
+  const cartInteractions = parseInt(localStorage.getItem(EK.cartInteractions) || '0', 10)
+  return sessions >= 2 || cartInteractions >= 1 || productsViewed >= 3
 }
 
 export function trackOrderPlaced() {
