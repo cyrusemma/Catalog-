@@ -40,6 +40,7 @@ import { useSignInStore } from './store/signInStore'
 import { useCustomerSession } from './hooks/useCustomerSession'
 import { applyTheme, initialColor, useThemeStore, type ColorTheme } from './store/themeStore'
 import PushPromptModal from './components/ui/PushPromptModal'
+import DealsOptInSync from './components/ui/DealsOptInSync'
 import AccountDeletionRestoreModal from './components/ui/AccountDeletionRestoreModal'
 
 const Home = lazy(() => import('./pages/Home'))
@@ -848,6 +849,7 @@ export default function App() {
           <AnimatedRoutes />
         </Suspense>
         <PushPromptModal />
+        <DealsOptInSync />
         <AccountDeletionRestoreModal />
       </BrowserRouter>
     </QueryClientProvider>

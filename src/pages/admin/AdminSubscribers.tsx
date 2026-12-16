@@ -23,9 +23,9 @@ import {
   BellRing,
   MessageCircle,
   X,
-  Radio,
-  Loader2
+  Radio
 } from 'lucide-react'
+import WelcomeDealCard from '../../components/admin/WelcomeDealCard'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { supabase, supabaseUrl } from '../../lib/supabase'
 import { useCurrencyFormatter } from '../../hooks/useCurrencyFormatter'
@@ -55,6 +55,37 @@ function getBrowserName(ua: string | null) {
   return 'Mobile Browser'
 }
 
+/**
+ * Messages reach customers as browser/phone notifications, which only the
+ * customer can switch on (the browser asks them). So the admin sees the
+ * status here but can't flip it; that also keeps opt-outs respected.
+ */
+function SubscriptionBadge({ optedIn, devices }: { optedIn: boolean; devices: number }) {
+  const on = devices > 0
+  const label = on ? `Alerts on · ${devices} device${devices === 1 ? '' : 's'}` : optedIn ? 'Wants deals · alerts off' : 'Not subscribed'
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
+        on
+          ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25'
+          : optedIn
+          ? 'bg-amber-500/10 text-amber-700 border-amber-500/25'
+          : 'bg-gray-100 text-gray-500 border-gray-200'
+      }`}
+      title={subscriptionExplainer(optedIn, devices)}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full ${on ? 'bg-emerald-500' : optedIn ? 'bg-amber-500' : 'bg-gray-400'}`} />
+      {label}
+    </span>
+  )
+}
+
+function subscriptionExplainer(optedIn: boolean, devices: number): string {
+  if (devices > 0) return `Receives your broadcasts on ${devices} device${devices === 1 ? '' : 's'}.`
+  if (optedIn) return "Asked for deals, but hasn't allowed notifications on a device yet. Send a WhatsApp nudge, or they'll see the prompt next visit."
+  return "Hasn't opted in. Only the customer can turn alerts on; you can invite them on WhatsApp."
+}
+
 export default function AdminSubscribers() {
   const qc = useQueryClient()
   const formatPrice = useCurrencyFormatter()
@@ -74,7 +105,6 @@ export default function AdminSubscribers() {
   const [deletionFilter, setDeletionFilter] = useState<'all' | 'pending_deletion'>('all')
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null)
   const [actionInProgress, setActionInProgress] = useState<string | null>(null)
-  const [togglingSubscriberId, setTogglingSubscriberId] = useState<string | null>(null)
 
   // Broadcast Modal state
   const [broadcastOpen, setBroadcastOpen] = useState(false)
@@ -88,28 +118,6 @@ export default function AdminSubscribers() {
   const [pushBodies, setPushBodies] = useState<Record<string, string>>({})
   const [sendingPushId, setSendingPushId] = useState<string | null>(null)
   const [pushStatus, setPushStatus] = useState<Record<string, { kind: 'ok' | 'err'; text: string } | null>>({})
-
-  // Manual Toggle Customer Notification Subscription (Admin Override)
-  const handleToggleSubscriberStatus = async (userId: string, currentStatus: boolean, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation()
-    setTogglingSubscriberId(userId)
-    const newStatus = !currentStatus
-    try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ notify_new_arrivals: newStatus })
-        .eq('id', userId)
-
-      if (error) throw error
-
-      toast.success(newStatus ? 'Customer subscribed to updates! 🎉' : 'Customer marked as unsubscribed.')
-      qc.invalidateQueries({ queryKey: ['admin-profiles'] })
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not update subscriber status.')
-    } finally {
-      setTogglingSubscriberId(null)
-    }
-  }
 
   // 1-Click WhatsApp Outreach for Non-Subscribers & Cart Recovery
   const handleWhatsAppReengagement = (user: any, mode: 'cart' | 'vip' | 'chat' = 'chat', e?: React.MouseEvent) => {
@@ -310,7 +318,7 @@ export default function AdminSubscribers() {
   })
 
   // Fetch push notification subscriptions
-  const { data: pushSubs } = useQuery({
+  const { data: pushSubs = [] } = useQuery({
     queryKey: ['admin-subscribers-push-subs'],
     queryFn: async () => {
       try {
@@ -323,7 +331,8 @@ export default function AdminSubscribers() {
         return []
       }
     },
-    initialData: []
+    // No initialData here: with the app's 5-minute staleTime an empty
+    // initial list counted as fresh, so devices were never fetched.
   })
 
   const isLoading = isLoadingProfiles || isLoadingOrders
@@ -423,16 +432,11 @@ export default function AdminSubscribers() {
         {/* ── Top Header & Broadcast CTA ─────────────────────────────────── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
-              <span className="text-brand-400 text-xs font-bold uppercase tracking-[0.2em]">Audience Hub</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-dark-800 dark:text-white flex items-center gap-3">
-              <Users size={28} className="text-brand-400" />
-              Customers & Subscribers
+            <h1 className="text-xl sm:text-2xl font-bold text-dark-800 dark:text-white">
+              Customers & subscribers
             </h1>
             <p className="text-dark-800/50 dark:text-white/40 text-xs sm:text-sm mt-0.5">
-              Manage customer accounts, cart recoveries, push subscribers, and broadcast campaigns.
+              Broadcasts go to customers who turned on alerts on their phone or browser. Only they can switch alerts on or off.
             </p>
           </div>
 
@@ -450,6 +454,8 @@ export default function AdminSubscribers() {
             </button>
           </div>
         </div>
+
+        <WelcomeDealCard />
 
         {/* ── KPI Metric Cards ────────────────────────────────────────────── */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -662,26 +668,7 @@ export default function AdminSubscribers() {
 
                       {/* Pill Badges & Quick Stats Strip */}
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        {/* Interactive Subscriber Switch Badge */}
-                        <button
-                          type="button"
-                          onClick={(e) => handleToggleSubscriberStatus(user.id, !!user.notify_new_arrivals, e)}
-                          disabled={togglingSubscriberId === user.id}
-                          className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full transition-all active:scale-95 border ${
-                            user.notify_new_arrivals
-                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
-                              : 'bg-cream-200/80 dark:bg-dark-700 text-dark-800/60 dark:text-white/50 border-cream-300 dark:border-white/10 hover:bg-cream-300 dark:hover:bg-dark-600'
-                          }`}
-                          title="Tap to toggle customer subscription status"
-                        >
-                          {togglingSubscriberId === user.id ? (
-                            <Loader2 size={11} className="animate-spin" />
-                          ) : (
-                            <span className={`w-1.5 h-1.5 rounded-full ${user.notify_new_arrivals ? 'bg-emerald-500 animate-pulse' : 'bg-dark-800/30 dark:bg-white/30'}`} />
-                          )}
-                          <span>{user.notify_new_arrivals ? 'Subscribed' : 'Unsubscribed'}</span>
-                          <span className="text-[9px] opacity-70 underline ml-0.5">{user.notify_new_arrivals ? 'Turn Off' : 'Subscribe'}</span>
-                        </button>
+                        <SubscriptionBadge optedIn={!!user.notify_new_arrivals} devices={user.pushSubscriptions?.length || 0} />
 
                         {user.cartItems.length > 0 && (
                           <span className="inline-flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
@@ -718,25 +705,12 @@ export default function AdminSubscribers() {
                             <div className="flex items-center justify-between">
                               <h4 className="font-bold text-xs uppercase tracking-wider text-dark-800/60 dark:text-white/60 flex items-center gap-1.5">
                                 <BellRing size={13} className="text-brand-400" />
-                                Marketing & Newsletter Override
+                                Alerts and deals
                               </h4>
-                              <button
-                                type="button"
-                                onClick={(e) => handleToggleSubscriberStatus(user.id, !!user.notify_new_arrivals, e)}
-                                disabled={togglingSubscriberId === user.id}
-                                className={`text-xs font-bold px-3 py-1 rounded-xl transition-all shadow-sm ${
-                                  user.notify_new_arrivals
-                                    ? 'bg-red-50 text-red-600 border border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-900/30 hover:bg-red-100'
-                                    : 'bg-emerald-500 hover:bg-emerald-600 text-white'
-                                }`}
-                              >
-                                {togglingSubscriberId === user.id ? 'Updating...' : user.notify_new_arrivals ? 'Mark as Unsubscribed' : 'Opt In Customer'}
-                              </button>
+                              
                             </div>
                             <p className="text-[11px] text-dark-800/50 dark:text-white/40">
-                              {user.notify_new_arrivals 
-                                ? 'Customer is subscribed to store campaigns and email notifications.' 
-                                : 'Customer has not subscribed yet. You can manually opt them in above.'}
+                              {subscriptionExplainer(!!user.notify_new_arrivals, user.pushSubscriptions?.length || 0)}
                             </p>
                           </div>
 
@@ -934,26 +908,7 @@ export default function AdminSubscribers() {
                           </td>
 
                           <td className="py-4 px-6">
-                            {/* Interactive 1-click Subscriber Switch badge */}
-                            <button
-                              type="button"
-                              onClick={(e) => handleToggleSubscriberStatus(user.id, !!user.notify_new_arrivals, e)}
-                              disabled={togglingSubscriberId === user.id}
-                              className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full transition-all active:scale-95 border ${
-                                user.notify_new_arrivals
-                                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
-                                  : 'bg-cream-200/80 dark:bg-dark-700 text-dark-800/60 dark:text-white/50 border-cream-300 dark:border-white/10 hover:bg-cream-300 dark:hover:bg-dark-600'
-                              }`}
-                              title="Click to toggle customer subscription status"
-                            >
-                              {togglingSubscriberId === user.id ? (
-                                <Loader2 size={12} className="animate-spin" />
-                              ) : (
-                                <span className={`w-2 h-2 rounded-full ${user.notify_new_arrivals ? 'bg-emerald-500 animate-pulse' : 'bg-dark-800/30 dark:bg-white/30'}`} />
-                              )}
-                              <span>{user.notify_new_arrivals ? `Subscribed (${user.pushSubscriptions.length})` : 'Unsubscribed'}</span>
-                              <span className="text-[10px] opacity-70 underline ml-1">{user.notify_new_arrivals ? 'Turn Off' : 'Subscribe'}</span>
-                            </button>
+                            <SubscriptionBadge optedIn={!!user.notify_new_arrivals} devices={user.pushSubscriptions?.length || 0} />
                           </td>
 
                           <td className="py-4 px-6">
@@ -1044,25 +999,12 @@ export default function AdminSubscribers() {
                                     <div className="flex items-center justify-between">
                                       <h4 className="font-bold text-xs uppercase tracking-wider text-dark-800/60 dark:text-white/60 flex items-center gap-2">
                                         <BellRing size={14} className="text-brand-400" />
-                                        Marketing Subscription Override
+                                        Alerts and deals
                                       </h4>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => handleToggleSubscriberStatus(user.id, !!user.notify_new_arrivals, e)}
-                                        disabled={togglingSubscriberId === user.id}
-                                        className={`text-xs font-bold px-3 py-1 rounded-xl transition-all shadow-sm ${
-                                          user.notify_new_arrivals
-                                            ? 'bg-red-50 text-red-600 border border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-900/30 hover:bg-red-100'
-                                            : 'bg-emerald-500 hover:bg-emerald-600 text-white'
-                                        }`}
-                                      >
-                                        {togglingSubscriberId === user.id ? 'Updating...' : user.notify_new_arrivals ? 'Mark as Unsubscribed' : 'Opt In Customer'}
-                                      </button>
+                                      
                                     </div>
                                     <p className="text-xs text-dark-800/50 dark:text-white/40">
-                                      {user.notify_new_arrivals 
-                                        ? 'Customer is actively subscribed in database. They will receive newsletter and email campaign broadcasts.' 
-                                        : 'Customer is currently marked as unsubscribed. You can manually opt them in above.'}
+                                      {subscriptionExplainer(!!user.notify_new_arrivals, user.pushSubscriptions?.length || 0)}
                                     </p>
                                   </div>
 

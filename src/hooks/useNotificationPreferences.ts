@@ -14,7 +14,8 @@ export interface NotificationPreferences {
   pushWorking: boolean
   pushError: string | null
   supported: boolean
-  subscribe: () => Promise<void>
+  /** Resolves true once this device is subscribed. */
+  subscribe: () => Promise<boolean>
   unsubscribe: () => Promise<void>
   toggle: () => Promise<void>
 }
@@ -50,8 +51,8 @@ export function useNotificationPreferences(): NotificationPreferences {
     }
   }, [isLoggedIn, supported])
 
-  const subscribe = async () => {
-    if (!user) return
+  const subscribe = async (): Promise<boolean> => {
+    if (!user) return false
     setPushError(null)
     setPushWorking(true)
     // Optimistic UI update — instant toggle
@@ -61,7 +62,7 @@ export function useNotificationPreferences(): NotificationPreferences {
       if (!sub) {
         setPushError(BLOCKED_MESSAGE)
         setPushSubscribed(false)
-        return
+        return false
       }
       const { error: profileErr } = await supabase
         .from('profiles')
@@ -71,9 +72,11 @@ export function useNotificationPreferences(): NotificationPreferences {
         console.warn('Could not sync notify_new_arrivals flag:', profileErr.message)
       }
       qc.invalidateQueries({ queryKey: ['customer-profile'] })
+      return true
     } catch (err) {
       setPushSubscribed(false)
       setPushError(err instanceof Error ? err.message : 'Could not update notifications.')
+      return false
     } finally {
       setPushWorking(false)
     }

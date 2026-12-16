@@ -1,164 +1,170 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { BellRing, X, Loader2, Zap, Truck, Tag, ShieldCheck, Flame } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import { BellRing, X, Loader2, Check, Copy } from 'lucide-react'
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences'
 import { useCustomerSession } from '../../hooks/useCustomerSession'
+import { useWelcomeDeal } from '../../lib/welcomeDeal'
+import { formatPrice } from '../../lib/utils'
 
-const PUSH_PROMPT_DISMISSED_KEY = 'catalog-push-prompt-snoozed-at-v2'
+export const PUSH_PROMPT_DISMISSED_KEY = 'catalog-push-prompt-snoozed-at-v2'
 const SNOOZE_PERIOD_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
 
+/**
+ * Asks a signed-in customer to turn on deal and new-arrival alerts. Nothing
+ * is switched on without their tap, and the browser asks them again. When a
+ * welcome deal is running, it is offered here and the code is shown once
+ * alerts are on.
+ */
 export default function PushPromptModal() {
   const { isLoggedIn, loading: sessionLoading } = useCustomerSession()
   const { pushSubscribed, pushWorking, pushError, supported, subscribe } = useNotificationPreferences()
+  const { data: deal } = useWelcomeDeal()
   const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
+  // Shoppers only: never over the admin or seller dashboards.
+  const onDashboard = pathname.startsWith('/admin') || pathname.startsWith('/merchant')
+  const [done, setDone] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    if (sessionLoading || !isLoggedIn || !supported) return
+    if (onDashboard || sessionLoading || !isLoggedIn || !supported) return
     if (pushSubscribed === true) return
 
     const dismissedAt = localStorage.getItem(PUSH_PROMPT_DISMISSED_KEY)
-    if (dismissedAt) {
-      const timePassed = Date.now() - Number(dismissedAt)
-      if (timePassed < SNOOZE_PERIOD_MS) return
-    }
+    if (dismissedAt && Date.now() - Number(dismissedAt) < SNOOZE_PERIOD_MS) return
 
-    // Show popup politely 2 seconds after customer interaction
-    const timer = setTimeout(() => {
-      setOpen(true)
-    }, 2000)
-
+    const timer = setTimeout(() => setOpen(true), 2000)
     return () => clearTimeout(timer)
-  }, [isLoggedIn, sessionLoading, supported, pushSubscribed])
+  }, [onDashboard, isLoggedIn, sessionLoading, supported, pushSubscribed])
 
-  const handleDismiss = () => {
+  const snooze = () => {
     localStorage.setItem(PUSH_PROMPT_DISMISSED_KEY, String(Date.now()))
     setOpen(false)
   }
 
   const handleSubscribe = async () => {
-    await subscribe()
-    if (!pushError) {
-      localStorage.setItem(PUSH_PROMPT_DISMISSED_KEY, String(Date.now()))
-      setOpen(false)
+    const ok = await subscribe()
+    if (!ok) return
+    localStorage.setItem(PUSH_PROMPT_DISMISSED_KEY, String(Date.now()))
+    // With a deal running, stay open to show the code; otherwise we're done.
+    if (deal) setDone(true)
+    else setOpen(false)
+  }
+
+  const copyCode = async () => {
+    if (!deal) return
+    try {
+      await navigator.clipboard.writeText(deal.code)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      /* clipboard can be blocked; the code is on screen anyway */
     }
   }
 
-  // Once they successfully subscribe, close it
-  useEffect(() => {
-    if (pushSubscribed) {
-      setOpen(false)
-    }
-  }, [pushSubscribed])
-
   return (
     <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-auto">
+      {open && !onDashboard && (
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-dark-900/60 backdrop-blur-sm"
-            onClick={handleDismiss}
+            className="fixed inset-0 bg-dark-900/50"
+            onClick={done ? () => setOpen(false) : snooze}
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 30 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 30 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-md bg-white dark:bg-dark-800 rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 sm:p-7 overflow-hidden border border-cream-200/80 dark:border-white/10 z-10"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="push-prompt-title"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+            className="relative w-full max-w-sm bg-white dark:bg-dark-800 rounded-t-3xl sm:rounded-3xl shadow-2xl p-6 border border-cream-200 dark:border-white/10 z-10"
           >
-            {/* Ambient Background Glow */}
-            <div className="absolute top-0 left-0 right-0 h-36 bg-gradient-to-br from-brand-400/20 via-brand-500/10 to-transparent pointer-events-none" />
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-brand-400/15 rounded-full blur-2xl pointer-events-none" />
-
             <button
-              onClick={handleDismiss}
-              className="absolute top-4 right-4 p-2 text-dark-800/40 hover:text-dark-800 dark:text-white/40 dark:hover:text-white rounded-full hover:bg-cream-100 dark:hover:bg-white/10 transition-colors"
+              onClick={done ? () => setOpen(false) : snooze}
+              className="absolute top-3.5 right-3.5 p-2 text-dark-800/40 hover:text-dark-800 dark:text-white/40 dark:hover:text-white rounded-full hover:bg-cream-100 dark:hover:bg-white/10"
               aria-label="Close"
             >
               <X size={18} />
             </button>
 
-            <div className="flex flex-col items-center text-center mt-1">
-              <div className="w-16 h-16 bg-gradient-to-br from-brand-400 to-brand-500 rounded-2xl flex items-center justify-center shadow-lg shadow-brand-400/30 mb-4 relative">
-                <BellRing size={28} className="text-white" />
-                <div className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 border-2 border-white dark:border-dark-800 rounded-full animate-pulse" />
-              </div>
-
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-400/10 dark:bg-brand-400/15 text-brand-500 dark:text-brand-400 text-xs font-bold mb-2">
-                <Flame size={13} className="text-amber-500" />
-                <span>VIP Member Perk</span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-dark-800 dark:text-white mb-2">
-                Never Miss a Drop or Deal
-              </h2>
-              <p className="text-xs sm:text-sm text-dark-800/60 dark:text-white/60 mb-5 max-w-sm">
-                Enable instant phone notifications to stay ahead of private drops, restocks, and delivery updates.
-              </p>
-
-              {/* Value Props Grid */}
-              <div className="w-full bg-cream-50/70 dark:bg-dark-900/60 border border-cream-200/60 dark:border-white/5 rounded-2xl p-3.5 mb-5 space-y-2.5 text-left">
-                <div className="flex items-center gap-2.5 text-xs text-dark-800/80 dark:text-white/80 font-medium">
-                  <div className="w-6 h-6 rounded-lg bg-brand-400/15 text-brand-500 dark:text-brand-400 flex items-center justify-center flex-shrink-0">
-                    <Zap size={13} />
-                  </div>
-                  <span>15-minute early access to new collection drops</span>
+            {done && deal ? (
+              <div className="text-center">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center mb-3">
+                  <Check size={24} />
                 </div>
-                <div className="flex items-center gap-2.5 text-xs text-dark-800/80 dark:text-white/80 font-medium">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-                    <Truck size={13} />
-                  </div>
-                  <span>Real-time dispatch & shipping tracking alerts</span>
-                </div>
-                <div className="flex items-center gap-2.5 text-xs text-dark-800/80 dark:text-white/80 font-medium">
-                  <div className="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
-                    <Tag size={13} />
-                  </div>
-                  <span>Exclusive subscriber discounts & flash sale promos</span>
-                </div>
-              </div>
-
-              {pushError && (
-                <p className="text-xs text-red-500 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-900/30 p-2.5 rounded-xl w-full mb-4 text-center">
-                  {pushError}
+                <h2 id="push-prompt-title" className="text-xl font-display font-bold text-dark-800 dark:text-white">
+                  You're in
+                </h2>
+                <p className="text-sm text-dark-800/65 dark:text-white/60 mt-1.5">
+                  Here's your {deal.label}. Enter it in your cart at checkout.
                 </p>
-              )}
+                <button
+                  type="button"
+                  onClick={copyCode}
+                  className="mt-4 w-full flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-brand-400/50 bg-brand-400/5 px-4 py-3"
+                >
+                  <span className="font-mono text-lg font-bold tracking-wider text-dark-800 dark:text-white">{deal.code}</span>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
+                    {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copied' : 'Copy'}
+                  </span>
+                </button>
+                {deal.minOrder > 0 && (
+                  <p className="text-xs text-dark-800/50 dark:text-white/45 mt-2">On orders from {formatPrice(deal.minOrder)}.</p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="mt-4 w-full bg-dark-800 dark:bg-white text-white dark:text-dark-900 font-semibold py-3 rounded-xl text-sm"
+                >
+                  Keep shopping
+                </button>
+              </div>
+            ) : (
+              <div>
+                <div className="w-12 h-12 rounded-2xl bg-brand-400 text-white flex items-center justify-center mb-4">
+                  <BellRing size={22} />
+                </div>
+                <h2 id="push-prompt-title" className="text-xl font-display font-bold text-dark-800 dark:text-white pr-8">
+                  {deal ? `Get ${deal.label} your next order` : 'Get deals and new arrivals'}
+                </h2>
+                <p className="text-sm text-dark-800/65 dark:text-white/60 mt-1.5">
+                  {deal
+                    ? 'Turn on alerts for deals and new arrivals, and we’ll give you a welcome code straight away.'
+                    : 'We’ll let you know when there’s a deal or something new drops. Nothing else.'}
+                </p>
 
-              <div className="flex flex-col w-full gap-2.5 relative z-10">
+                {pushError && (
+                  <p className="text-xs text-red-600 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-900/30 p-2.5 rounded-xl mt-4">
+                    {pushError}
+                  </p>
+                )}
+
                 <button
                   type="button"
                   onClick={handleSubscribe}
                   disabled={pushWorking}
-                  className="w-full bg-brand-400 hover:bg-brand-500 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl transition-all shadow-md shadow-brand-400/20 flex items-center justify-center gap-2 text-sm"
+                  className="mt-5 w-full bg-brand-400 hover:bg-brand-500 disabled:opacity-50 text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2 text-sm"
                 >
-                  {pushWorking ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      <span>Enabling Notifications...</span>
-                    </>
-                  ) : (
-                    <>
-                      <BellRing size={16} />
-                      <span>Enable Notifications</span>
-                    </>
-                  )}
+                  {pushWorking ? <Loader2 size={16} className="animate-spin" /> : <BellRing size={16} />}
+                  {pushWorking ? 'Turning on…' : deal ? 'Turn on alerts and get my code' : 'Turn on alerts'}
                 </button>
                 <button
                   type="button"
-                  onClick={handleDismiss}
-                  className="w-full bg-transparent hover:bg-cream-100 dark:hover:bg-dark-700 text-dark-800/60 dark:text-white/50 font-semibold py-2.5 rounded-xl transition-colors text-xs"
+                  onClick={snooze}
+                  className="mt-1.5 w-full text-dark-800/55 dark:text-white/50 font-medium py-2.5 rounded-xl text-sm hover:bg-cream-100 dark:hover:bg-dark-700"
                 >
-                  Remind Me Next Week
+                  Not now
                 </button>
+                <p className="text-[11px] text-dark-800/45 dark:text-white/35 text-center mt-2">
+                  Your browser will ask to allow notifications. You can turn them off any time in Settings.
+                </p>
               </div>
-
-              <div className="flex items-center justify-center gap-1 mt-4 text-[10px] text-dark-800/40 dark:text-white/30">
-                <ShieldCheck size={12} />
-                <span>Zero spam guarantee. You can turn this off anytime in Settings.</span>
-              </div>
-            </div>
+            )}
           </motion.div>
         </div>
       )}

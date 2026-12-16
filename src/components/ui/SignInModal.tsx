@@ -4,6 +4,7 @@ import { X, GoogleLogo, EnvelopeSimple, CheckCircle, Eye, EyeSlash, LockKey } fr
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../../lib/supabase'
 import { useSignInStore } from '../../store/signInStore'
+import { useWelcomeDeal, WANTS_DEALS_KEY } from '../../lib/welcomeDeal'
 import {
   getAuthCallbackUrl,
   saveAuthRedirect,
@@ -42,6 +43,9 @@ export default function SignInModal({ open, onClose, reason }: Props) {
   const [working, setWorking] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'success' | 'info'; title: string; body: string } | null>(null)
   const [error, setError] = useState('')
+  // Marketing consent: off until the customer ticks it.
+  const [wantsDeals, setWantsDeals] = useState(false)
+  const { data: welcomeDeal } = useWelcomeDeal()
 
   const reset = () => {
     setEmail('')
@@ -52,6 +56,7 @@ export default function SignInModal({ open, onClose, reason }: Props) {
     setError('')
     setMode('signin')
     setTab('password')
+    setWantsDeals(false)
   }
 
   const close = () => {
@@ -73,8 +78,15 @@ export default function SignInModal({ open, onClose, reason }: Props) {
     return '/'
   }
 
+  // Remember the choice across email confirmation / OAuth redirects;
+  // DealsOptInSync applies it after the first sign-in.
+  const rememberDealsChoice = () => {
+    if (mode === 'signup' && wantsDeals) localStorage.setItem(WANTS_DEALS_KEY, '1')
+  }
+
   const signInWithGoogle = async () => {
     setError('')
+    rememberDealsChoice()
     const target = getActiveReturnTarget()
     saveAuthRedirect(target)
     const callbackUrl = getAuthCallbackUrl(target)
@@ -110,6 +122,7 @@ export default function SignInModal({ open, onClose, reason }: Props) {
     saveAuthRedirect(target)
 
     if (mode === 'signup') {
+      rememberDealsChoice()
       const callbackUrl = getAuthCallbackUrl(target)
       const { data, error } = await supabase.auth.signUp({
         email: cleanedEmail,
@@ -491,6 +504,25 @@ export default function SignInModal({ open, onClose, reason }: Props) {
                             </div>
                           </div>
                         </div>
+                      )}
+
+                      {mode === 'signup' && (
+                        <label className="flex items-start gap-3 rounded-2xl bg-white/5 border border-white/10 p-3 cursor-pointer text-left">
+                          <input
+                            type="checkbox"
+                            checked={wantsDeals}
+                            onChange={e => setWantsDeals(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 flex-shrink-0 accent-brand-400"
+                          />
+                          <span className="text-sm text-white/85 leading-snug">
+                            Send me deals and new arrivals
+                            {welcomeDeal && (
+                              <span className="block text-xs text-brand-300 mt-0.5">
+                                Get {welcomeDeal.label} your next order when you turn on alerts.
+                              </span>
+                            )}
+                          </span>
+                        </label>
                       )}
 
                       {error && <p className="text-red-300 text-xs">{error}</p>}
