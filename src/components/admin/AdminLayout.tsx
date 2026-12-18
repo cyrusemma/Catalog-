@@ -223,11 +223,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const SidebarBody = (
     <>
       <div className="p-5 border-b border-gray-100 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-brand-400 rounded-xl flex items-center justify-center">
+        <div className="flex items-center gap-2 min-w-0">
+          {/* Ink = whole-marketplace admin, green = a merchant's own store. Matches the account page switcher. */}
+          <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${isAdmin ? 'bg-gray-900' : 'bg-emerald-600'}`}>
             <Store size={16} className="text-white" />
           </div>
-          <span className="font-bold text-gray-900 truncate max-w-[120px]">{storeName}</span>
+          <div className="min-w-0">
+            <span className="block font-bold text-gray-900 truncate max-w-[140px] leading-tight">{storeName}</span>
+            <span className={`block text-[11px] font-medium leading-tight ${isAdmin ? 'text-gray-500' : 'text-emerald-700'}`}>
+              {isAdmin ? 'Platform admin' : 'Your store'}
+            </span>
+          </div>
         </div>
         <button
           type="button"

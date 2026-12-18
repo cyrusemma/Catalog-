@@ -50,7 +50,6 @@ const ProductDetail = lazy(() => import('./pages/ProductDetail'))
 const Cart = lazy(() => import('./pages/Cart'))
 const Wishlist = lazy(() => import('./pages/Wishlist'))
 const Account = lazy(() => import('./pages/Account'))
-const CustomerOrders = lazy(() => import('./pages/CustomerOrders'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const Terms = lazy(() => import('./pages/Terms'))
@@ -344,7 +343,8 @@ function StorefrontLayout({ children }: { children: React.ReactNode }) {
       <div className="pt-20 flex flex-col flex-1 relative overflow-x-hidden">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={location.pathname}
+            // Account sections swap inside one page (the rail stays put), so they share a key
+            key={location.pathname.startsWith('/account/') ? '/account' : location.pathname}
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
@@ -705,7 +705,7 @@ function AnimatedRoutes() {
         <Route path="/cart" element={<StorefrontLayout><Cart /></StorefrontLayout>} />
         <Route path="/wishlist" element={<StorefrontLayout><Wishlist /></StorefrontLayout>} />
         <Route path="/account" element={<StorefrontLayout><Account /></StorefrontLayout>} />
-        <Route path="/account/orders" element={<StorefrontLayout><CustomerOrders /></StorefrontLayout>} />
+        <Route path="/account/:section" element={<StorefrontLayout><Account /></StorefrontLayout>} />
         <Route path="/settings" element={<StorefrontLayout><Settings /></StorefrontLayout>} />
         <Route path="/privacy" element={<StorefrontLayout><Privacy /></StorefrontLayout>} />
         <Route path="/terms" element={<StorefrontLayout><Terms /></StorefrontLayout>} />

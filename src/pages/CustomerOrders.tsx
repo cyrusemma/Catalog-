@@ -32,7 +32,7 @@ function OrderStatusProgress({ currentStepIndex }: { currentStepIndex: number })
   )
 }
 
-export default function CustomerOrders() {
+export default function CustomerOrders({ embedded = false }: { embedded?: boolean } = {}) {
   const { user, isLoggedIn, loading } = useCustomerSession()
   const { pushSubscribed, pushWorking, supported, subscribe } = useNotificationPreferences()
   const navigate = useNavigate()
@@ -79,21 +79,24 @@ export default function CustomerOrders() {
     enabled: !!user,
   })
 
+  const Wrap = embedded ? 'div' : 'main'
+  const wrapClass = embedded ? 'w-full' : 'w-full flex-1 max-w-3xl mx-auto px-4 py-8 pb-28 lg:pb-12'
+
   if (loading || isLoading) {
     return (
-      <main className="w-full flex-1 max-w-3xl mx-auto px-4 py-12 pb-28 lg:pb-12">
+      <Wrap className="w-full flex-1 max-w-3xl mx-auto px-4 py-12 pb-28 lg:pb-12">
         <div className="animate-pulse space-y-4">
           <div className="h-8 w-40 bg-cream-100 dark:bg-dark-700 rounded" />
           <div className="h-48 bg-cream-100 dark:bg-dark-700 rounded-3xl" />
           <div className="h-48 bg-cream-100 dark:bg-dark-700 rounded-3xl" />
         </div>
-      </main>
+      </Wrap>
     )
   }
 
   return (
-    <main className="w-full flex-1 max-w-3xl mx-auto px-4 py-8 pb-28 lg:pb-12">
-      <div className="flex items-center gap-4 mb-8">
+    <Wrap className={wrapClass}>
+      {!embedded && <div className="flex items-center gap-4 mb-8">
         <Link 
           to="/account" 
           className="p-2 -ml-2 rounded-full hover:bg-cream-100 dark:hover:bg-white/5 transition-colors text-dark-800 dark:text-white"
@@ -104,7 +107,7 @@ export default function CustomerOrders() {
           <Package size={28} className="text-brand-400" />
           My Orders
         </h1>
-      </div>
+      </div>}
 
       {!orders?.length ? (
         <motion.div {...sectionMotion} className="bg-white dark:bg-dark-800 rounded-3xl border border-cream-200 dark:border-brand-400/15 py-24 text-center shadow-sm">
@@ -264,6 +267,14 @@ export default function CustomerOrders() {
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-4 pl-16 sm:pl-0">
                           <span className="text-dark-800 dark:text-white text-sm font-bold">{formatPrice(item.price)}</span>
+                          {(item.product_slug || item.product_id) && (
+                            <Link
+                              to={`/product/${item.product_slug || item.product_id}`}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1.5 bg-cream-100 hover:bg-cream-200 text-dark-800 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white transition-colors"
+                            >
+                              <ShoppingBag size={14} /> Buy again
+                            </Link>
+                          )}
                           {order.status === 'delivered' && (
                             <button
                               type="button"
@@ -325,7 +336,7 @@ export default function CustomerOrders() {
           />
         )}
       </AnimatePresence>
-    </main>
+    </Wrap>
   )
 }
 

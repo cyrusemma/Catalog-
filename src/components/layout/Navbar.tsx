@@ -717,10 +717,10 @@ export default function Navbar() {
 
             {showDashboardLink && showDashboardShortcut && (
               <Link
-                to="/admin"
-                aria-label="Merchant Dashboard"
+                to={isPlatformAdmin ? '/admin' : '/merchant'}
+                aria-label={isPlatformAdmin ? 'Platform admin' : 'Your store dashboard'}
                 className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-brand-400/10 transition-colors text-brand-500 dark:text-brand-400"
-                title="Go to Admin Panel"
+                title={isPlatformAdmin ? 'Platform admin' : 'Your store dashboard'}
               >
                 <SquaresFour size={18} weight="duotone" />
               </Link>
