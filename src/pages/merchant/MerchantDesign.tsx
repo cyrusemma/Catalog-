@@ -1,0 +1,455 @@
+/**
+ * "Design your shop": pick one of six templates, set a colour, and arrange the
+ * page's sections, with a live phone preview. Saves to stores.design.
+ */
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import {
+  CaretLeft, ArrowSquareOut, ArrowUp, ArrowDown, Eye, EyeSlash, CaretDown, Trash, Plus, Check, Sun, Moon, CircleNotch, Info, DeviceMobile, Desktop,
+} from '@phosphor-icons/react'
+import { supabase } from '../../lib/supabase'
+import { useCustomerSession } from '../../hooks/useCustomerSession'
+import StorePage from '../../storefront/StorePage'
+import PreviewFrame from '../../storefront/PreviewFrame'
+import {
+  TEMPLATES, SECTION_INFO, SECTION_DEFAULTS, designForTemplate, ensureTemplateFonts, getTemplate, newSectionId,
+  normalizeDesign, suggestTemplate, type Section, type SectionProps, type SectionType, type StoreDesign, type TemplateId,
+} from '../../storefront/design'
+import type { Product } from '../../types'
+
+const ACCENT_PRESETS = ['#E8601C', '#B83A1E', '#8E6B38', '#D3263A', '#B4507A', '#2459D8', '#0F8A6A', '#6B4BC8']
+
+const field = 'w-full rounded-xl border border-cream-200 dark:border-white/10 bg-white dark:bg-dark-900 px-3 py-2.5 text-sm text-dark-800 dark:text-white placeholder:text-dark-800/40 dark:placeholder:text-white/35 outline-none focus:border-brand-400'
+const labelCls = 'block text-xs font-medium text-dark-800/70 dark:text-white/65 mb-1'
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <label className="block"><span className={labelCls}>{label}</span>{children}</label>
+}
+
+function SectionFields({ section, storeName, tagline, onChange }: {
+  section: Section; storeName: string; tagline: string | null; onChange: (p: SectionProps) => void
+}) {
+  const p = section.props
+  const set = (patch: Partial<SectionProps>) => onChange({ ...p, ...patch })
+  switch (section.type) {
+    case 'hero':
+      return (
+        <div className="space-y-3">
+          <Field label="Headline"><input className={field} value={p.headline || ''} placeholder={storeName} onChange={e => set({ headline: e.target.value })} /></Field>
+          <Field label="Line under the headline"><input className={field} value={p.subtext ?? ''} placeholder={tagline || 'What you sell, in one line'} onChange={e => set({ subtext: e.target.value })} /></Field>
+          <Field label="Button text (leave empty for no button)"><input className={field} value={p.buttonLabel || ''} onChange={e => set({ buttonLabel: e.target.value })} /></Field>
+          <p className="text-xs text-dark-800/55 dark:text-white/50">The photo is the first image in your store settings.</p>
+        </div>
+      )
+    case 'notice':
+      return <Field label="Notice"><input className={field} value={p.text || ''} onChange={e => set({ text: e.target.value })} /></Field>
+    case 'featured':
+      return (
+        <div className="space-y-2">
+          <Field label="Title"><input className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
+          <p className="text-xs text-dark-800/55 dark:text-white/50">Shows products you marked as featured.</p>
+        </div>
+      )
+    case 'catalog':
+      return (
+        <div className="space-y-3">
+          <Field label="Title"><input className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
+          <label className="flex items-center gap-2 text-sm text-dark-800 dark:text-white">
+            <input type="checkbox" checked={!!p.showSearch} onChange={e => set({ showSearch: e.target.checked })} className="accent-brand-400 w-4 h-4" />
+            Show a search box
+          </label>
+        </div>
+      )
+    case 'about':
+      return (
+        <div className="space-y-3">
+          <Field label="Title"><input className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
+          <Field label="Your story"><textarea className={`${field} min-h-[110px]`} value={p.text || ''} onChange={e => set({ text: e.target.value })} /></Field>
+          <p className="text-xs text-dark-800/55 dark:text-white/50">Uses the second image in your store settings, if you have one.</p>
+        </div>
+      )
+    case 'hours':
+      return (
+        <div className="space-y-3">
+          <Field label="Title"><input className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
+          <Field label="Location (optional)"><input className={field} value={p.location || ''} placeholder="e.g. Shop 12, Ayeduase Road, Kumasi" onChange={e => set({ location: e.target.value })} /></Field>
+          <p className="text-xs text-dark-800/55 dark:text-white/50">Opening hours, delivery fee and minimum order come from your store settings.</p>
+        </div>
+      )
+    case 'faq': {
+      const items = p.items || []
+      const setItem = (i: number, patch: Partial<{ q: string; a: string }>) =>
+        set({ items: items.map((it, j) => (j === i ? { ...it, ...patch } : it)) })
+      return (
+        <div className="space-y-3">
+          <Field label="Title"><input className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
+          {items.map((it, i) => (
+            <div key={i} className="rounded-xl border border-cream-200 dark:border-white/10 p-3 space-y-2">
+              <input className={field} value={it.q} placeholder="Question" onChange={e => setItem(i, { q: e.target.value })} />
+              <textarea className={`${field} min-h-[70px]`} value={it.a} placeholder="Answer" onChange={e => setItem(i, { a: e.target.value })} />
+              <button type="button" onClick={() => set({ items: items.filter((_, j) => j !== i) })} className="text-xs font-medium text-red-600 dark:text-red-400">Remove question</button>
+            </div>
+          ))}
+          <button type="button" onClick={() => set({ items: [...items, { q: '', a: '' }] })} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-500 dark:text-brand-400">
+            <Plus size={14} weight="bold" /> Add a question
+          </button>
+        </div>
+      )
+    }
+    case 'contact':
+      return (
+        <div className="space-y-3">
+          <Field label="Title"><input className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
+          <Field label="Text"><input className={field} value={p.text || ''} onChange={e => set({ text: e.target.value })} /></Field>
+          <Field label="Button text"><input className={field} value={p.buttonLabel || ''} onChange={e => set({ buttonLabel: e.target.value })} /></Field>
+        </div>
+      )
+  }
+}
+
+export default function MerchantDesign() {
+  const { user } = useCustomerSession()
+  const qc = useQueryClient()
+
+  const { data: store, isLoading } = useQuery({
+    queryKey: ['design-store', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('stores').select('*').eq('owner_id', user!.id).maybeSingle()
+      if (error) throw error
+      return data
+    },
+    enabled: !!user?.id,
+  })
+
+  const { data: products } = useQuery<Product[]>({
+    queryKey: ['store-products', store?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('products').select('*').eq('store_id', store!.id).eq('is_published', true).order('created_at', { ascending: false })
+      if (error) throw error
+      return data || []
+    },
+    enabled: !!store?.id,
+  })
+
+  const [draft, setDraft] = useState<StoreDesign | null>(null)
+  const [savedJson, setSavedJson] = useState('')
+  const [sectionsTouched, setSectionsTouched] = useState(false)
+  const [open, setOpen] = useState<string | null>(null)
+  const [previewMode, setPreviewMode] = useState<'light' | 'dark'>('light')
+  const [device, setDevice] = useState<'phone' | 'desktop'>('phone')
+  const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit')
+  const [saving, setSaving] = useState(false)
+  const [isNew, setIsNew] = useState(false)
+
+  // Start from the saved design, or a template suggested by the business type
+  useEffect(() => {
+    if (!store || draft) return
+    const saved = normalizeDesign(store.design)
+    const initial = saved ?? designForTemplate(suggestTemplate(store.business_category))
+    setDraft(initial)
+    setIsNew(!saved)
+    setSavedJson(saved ? JSON.stringify(saved) : '')
+  }, [store, draft])
+
+  // Load every template's fonts so the picker shows each one's real type
+  useEffect(() => { TEMPLATES.forEach(ensureTemplateFonts) }, [])
+
+  const dirty = !!draft && JSON.stringify(draft) !== savedJson
+
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault() }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  const template = getTemplate(draft?.template)
+  const presentTypes = useMemo(() => new Set(draft?.sections.map(s => s.type)), [draft])
+
+  if (isLoading || !draft || !store) {
+    return (
+      <div className="min-h-dvh flex items-center justify-center bg-cream-50 dark:bg-dark-900">
+        <CircleNotch size={28} className="animate-spin text-brand-400" />
+      </div>
+    )
+  }
+
+  const updateSections = (fn: (s: Section[]) => Section[]) => {
+    setSectionsTouched(true)
+    setDraft(d => (d ? { ...d, sections: fn(d.sections) } : d))
+  }
+
+  const chooseTemplate = (id: TemplateId) => {
+    setDraft(d => {
+      if (!d) return d
+      // Untouched sections follow the template's suggested layout; edited ones are kept.
+      return sectionsTouched ? { ...d, template: id } : { ...d, template: id, sections: getTemplate(id).defaultSections() }
+    })
+  }
+
+  const move = (i: number, dir: -1 | 1) => updateSections(list => {
+    const j = i + dir
+    if (j < 0 || j >= list.length) return list
+    const next = [...list]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    return next
+  })
+
+  const addSection = (type: SectionType) => {
+    const sec: Section = { id: newSectionId(type), type, props: SECTION_DEFAULTS[type]() }
+    updateSections(list => [...list, sec])
+    setOpen(sec.id)
+  }
+
+  const save = async () => {
+    setSaving(true)
+    const { error } = await supabase.from('stores').update({ design: draft }).eq('id', store.id)
+    setSaving(false)
+    if (error) {
+      const missingColumn = /design/i.test(error.message) && /column|schema/i.test(error.message)
+      toast.error(missingColumn
+        ? 'Shop designs aren’t switched on yet. The site admin needs to run the store-design database update.'
+        : `Couldn’t save your design: ${error.message}`)
+      return
+    }
+    setSavedJson(JSON.stringify(draft))
+    setIsNew(false)
+    qc.invalidateQueries({ queryKey: ['store', store.slug] })
+    toast.success('Design saved. Your shop is updated.')
+  }
+
+  const previewStore = {
+    name: store.name,
+    slug: store.slug,
+    logo_url: store.logo_url,
+    hero_images: store.hero_images || [],
+    tagline: store.tagline,
+    whatsapp_number: store.whatsapp_number,
+    social_instagram: store.social_instagram,
+    social_tiktok: store.social_tiktok,
+    social_facebook: store.social_facebook,
+    operating_hours: store.operating_hours,
+    delivery_fee: store.delivery_fee,
+    minimum_order_amount: store.minimum_order_amount,
+  }
+
+  const accentValue = draft.accent || (previewMode === 'dark' ? template.dark.accent : template.light.accent)
+
+  return (
+    <div className="min-h-dvh bg-cream-50 dark:bg-dark-900 text-dark-800 dark:text-white">
+      {/* Top bar */}
+      <header className="sticky top-0 z-40 bg-white/90 dark:bg-dark-800/90 backdrop-blur border-b border-cream-200 dark:border-white/10">
+        <div className="h-14 px-3 sm:px-5 flex items-center gap-2">
+          <Link to="/merchant" aria-label="Back to your store dashboard" className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-cream-100 dark:hover:bg-white/5">
+            <CaretLeft size={20} weight="bold" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display font-bold text-base leading-tight truncate">Design your shop</h1>
+            <p className="text-xs text-dark-800/55 dark:text-white/50 truncate">{dirty ? 'Unsaved changes' : isNew ? 'Not published yet' : 'All changes saved'}</p>
+          </div>
+          <a href={`/s/${store.slug}`} target="_blank" rel="noopener noreferrer" className="hidden sm:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl text-sm font-medium hover:bg-cream-100 dark:hover:bg-white/5">
+            View shop <ArrowSquareOut size={15} />
+          </a>
+          <button
+            type="button"
+            onClick={save}
+            disabled={(!dirty && !isNew) || saving}
+            className="h-10 px-4 rounded-xl bg-brand-400 hover:bg-brand-500 text-white text-sm font-semibold disabled:opacity-40 inline-flex items-center gap-2"
+          >
+            {saving ? <CircleNotch size={16} className="animate-spin" /> : <Check size={16} weight="bold" />}
+            {isNew ? 'Publish design' : 'Save'}
+          </button>
+        </div>
+        {/* Phone: switch between editing and preview */}
+        <div className="lg:hidden px-3 pb-2">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-cream-100 dark:bg-white/5 p-1" role="tablist">
+            {(['edit', 'preview'] as const).map(tab => (
+              <button key={tab} type="button" role="tab" aria-selected={mobileTab === tab} onClick={() => setMobileTab(tab)}
+                className={`h-9 rounded-lg text-sm font-semibold ${mobileTab === tab ? 'bg-white dark:bg-dark-700 shadow-sm' : 'text-dark-800/60 dark:text-white/60'}`}>
+                {tab === 'edit' ? 'Edit' : 'Preview'}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      <div className="lg:flex">
+        {/* ── Controls ─────────────────────────────────────────────────── */}
+        <div className={`${mobileTab === 'edit' ? 'block' : 'hidden'} lg:block lg:w-[440px] lg:flex-shrink-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:border-r border-cream-200 dark:border-white/10`}>
+          <div className="p-4 sm:p-5 space-y-8 pb-28">
+            {/* Template */}
+            <section>
+              <h2 className="font-semibold mb-1">Template</h2>
+              <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">The overall look. You can switch any time; your text stays.</p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {TEMPLATES.map(t => {
+                  const selected = draft.template === t.id
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => chooseTemplate(t.id)}
+                      aria-pressed={selected}
+                      className={`text-left rounded-2xl border-2 overflow-hidden transition-colors ${selected ? 'border-brand-400' : 'border-transparent hover:border-cream-200 dark:hover:border-white/15'}`}
+                    >
+                      <div className="h-20 px-3 py-2.5 flex flex-col justify-between" style={{ background: t.light.bg, color: t.light.text }}>
+                        <span className="text-2xl leading-none" style={{ fontFamily: t.fonts.display, textTransform: t.headingStyle?.textTransform, fontStretch: t.headingStyle?.fontStretch, fontWeight: t.headingStyle?.fontWeight }}>
+                          Aa
+                        </span>
+                        <span className="flex gap-1">
+                          {[t.light.accent, t.light.text, t.dark.bg].map(c => <span key={c} className="w-4 h-4 rounded-full border border-black/10" style={{ background: c }} />)}
+                        </span>
+                      </div>
+                      <div className="px-3 py-2 bg-white dark:bg-dark-800">
+                        <p className="text-sm font-semibold flex items-center gap-1">{t.name}{selected && <Check size={13} weight="bold" className="text-brand-500" />}</p>
+                        <p className="text-xs text-dark-800/55 dark:text-white/50 truncate">{t.bestFor}</p>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="mt-3 text-sm text-dark-800/65 dark:text-white/60">{template.description}</p>
+              {sectionsTouched && (
+                <button type="button" onClick={() => { setDraft(d => d && { ...d, sections: template.defaultSections() }); setSectionsTouched(false) }}
+                  className="mt-2 text-sm font-semibold text-brand-500 dark:text-brand-400">
+                  Use {template.name}’s suggested sections instead
+                </button>
+              )}
+            </section>
+
+            {/* Colour */}
+            <section>
+              <h2 className="font-semibold mb-1">Main colour</h2>
+              <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">Used for buttons and highlights. Match it to your logo.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setDraft(d => d && { ...d, accent: '' })}
+                  className={`h-9 px-3 rounded-full border text-sm font-medium ${!draft.accent ? 'border-dark-800 dark:border-white' : 'border-cream-200 dark:border-white/15'}`}>
+                  Template’s own
+                </button>
+                {ACCENT_PRESETS.map(c => (
+                  <button key={c} type="button" aria-label={`Use colour ${c}`} onClick={() => setDraft(d => d && { ...d, accent: c })}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center ${draft.accent === c ? 'ring-2 ring-offset-2 ring-dark-800 dark:ring-white dark:ring-offset-dark-900' : ''}`}
+                    style={{ background: c }}>
+                    {draft.accent === c && <Check size={14} weight="bold" className="text-white" />}
+                  </button>
+                ))}
+                <label className="relative w-9 h-9 rounded-full border border-dashed border-dark-800/30 dark:border-white/30 flex items-center justify-center cursor-pointer" title="Pick any colour">
+                  <Plus size={14} weight="bold" />
+                  <input type="color" value={accentValue} onChange={e => setDraft(d => d && { ...d, accent: e.target.value })} className="absolute inset-0 opacity-0 cursor-pointer" aria-label="Pick any colour" />
+                </label>
+              </div>
+            </section>
+
+            {/* Sections */}
+            <section>
+              <h2 className="font-semibold mb-1">Sections</h2>
+              <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">Top to bottom, the order they appear on your page.</p>
+              <ul className="space-y-2">
+                {draft.sections.map((sec, i) => {
+                  const info = SECTION_INFO[sec.type]
+                  const expanded = open === sec.id
+                  const required = sec.type === 'catalog'
+                  return (
+                    <li key={sec.id} className={`rounded-2xl border bg-white dark:bg-dark-800 ${sec.hidden ? 'border-dashed border-cream-200 dark:border-white/10 opacity-70' : 'border-cream-200 dark:border-white/10'}`}>
+                      <div className="flex items-center gap-1 p-2">
+                        <div className="flex flex-col">
+                          <button type="button" aria-label={`Move ${info.label} up`} disabled={i === 0} onClick={() => move(i, -1)} className="w-8 h-6 flex items-center justify-center rounded-md disabled:opacity-25 hover:bg-cream-100 dark:hover:bg-white/5"><ArrowUp size={14} weight="bold" /></button>
+                          <button type="button" aria-label={`Move ${info.label} down`} disabled={i === draft.sections.length - 1} onClick={() => move(i, 1)} className="w-8 h-6 flex items-center justify-center rounded-md disabled:opacity-25 hover:bg-cream-100 dark:hover:bg-white/5"><ArrowDown size={14} weight="bold" /></button>
+                        </div>
+                        <button type="button" onClick={() => setOpen(expanded ? null : sec.id)} aria-expanded={expanded} className="flex-1 min-w-0 text-left px-1.5 py-1">
+                          <span className="block text-sm font-semibold truncate">{info.label}</span>
+                          <span className="block text-xs text-dark-800/55 dark:text-white/50 truncate">{sec.hidden ? 'Hidden' : info.hint}</span>
+                        </button>
+                        {!required && (
+                          <button type="button" aria-label={sec.hidden ? `Show ${info.label}` : `Hide ${info.label}`}
+                            onClick={() => updateSections(list => list.map(x => (x.id === sec.id ? { ...x, hidden: !x.hidden } : x)))}
+                            className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-cream-100 dark:hover:bg-white/5 text-dark-800/60 dark:text-white/60">
+                            {sec.hidden ? <EyeSlash size={17} /> : <Eye size={17} />}
+                          </button>
+                        )}
+                        <button type="button" aria-label={expanded ? 'Close' : `Edit ${info.label}`} onClick={() => setOpen(expanded ? null : sec.id)}
+                          className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-cream-100 dark:hover:bg-white/5">
+                          <CaretDown size={16} weight="bold" className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                        </button>
+                      </div>
+                      {expanded && (
+                        <div className="px-3 pb-3 pt-1 border-t border-cream-100 dark:border-white/5 space-y-3">
+                          <SectionFields
+                            section={sec}
+                            storeName={store.name}
+                            tagline={store.tagline}
+                            onChange={props => updateSections(list => list.map(x => (x.id === sec.id ? { ...x, props } : x)))}
+                          />
+                          {!required && (
+                            <button type="button" onClick={() => updateSections(list => list.filter(x => x.id !== sec.id))}
+                              className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                              <Trash size={13} /> Remove this section
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {(Object.keys(SECTION_INFO) as SectionType[]).some(tp => !presentTypes.has(tp)) && (
+                <div className="mt-4">
+                  <p className={labelCls}>Add a section</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(SECTION_INFO) as SectionType[]).filter(tp => !presentTypes.has(tp)).map(tp => (
+                      <button key={tp} type="button" onClick={() => addSection(tp)}
+                        className="h-9 px-3 rounded-full border border-cream-200 dark:border-white/15 text-sm inline-flex items-center gap-1.5 hover:border-dark-800/40 dark:hover:border-white/40">
+                        <Plus size={13} weight="bold" /> {SECTION_INFO[tp].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <div className="flex gap-2.5 rounded-2xl bg-cream-100 dark:bg-white/5 p-4 text-sm text-dark-800/70 dark:text-white/65">
+              <Info size={18} className="flex-shrink-0 mt-0.5" />
+              <p>
+                Your logo, photos, WhatsApp number, opening hours and delivery fee come from{' '}
+                <Link to="/admin/settings" className="font-semibold underline underline-offset-2">store settings</Link>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Live preview ─────────────────────────────────────────────── */}
+        <div className={`${mobileTab === 'preview' ? 'block' : 'hidden'} lg:block flex-1 lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden`}>
+          <div className="flex flex-wrap items-center justify-center gap-2 py-3">
+            <span className="hidden lg:contents">
+              {(['phone', 'desktop'] as const).map(dv => (
+                <button key={dv} type="button" onClick={() => setDevice(dv)} aria-pressed={device === dv}
+                  className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border ${device === dv ? 'border-dark-800 dark:border-white' : 'border-cream-200 dark:border-white/15 text-dark-800/60 dark:text-white/60'}`}>
+                  {dv === 'phone' ? <DeviceMobile size={13} /> : <Desktop size={13} />} {dv === 'phone' ? 'Phone' : 'Computer'}
+                </button>
+              ))}
+              <span className="w-px h-5 bg-cream-200 dark:bg-white/15 mx-1" />
+            </span>
+            {(['light', 'dark'] as const).map(m => (
+              <button key={m} type="button" onClick={() => setPreviewMode(m)} aria-pressed={previewMode === m}
+                className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border ${previewMode === m ? 'border-dark-800 dark:border-white' : 'border-cream-200 dark:border-white/15 text-dark-800/60 dark:text-white/60'}`}>
+                {m === 'light' ? <Sun size={13} /> : <Moon size={13} />} {m === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+          <div className="px-3 pb-24 lg:pb-6 lg:h-[calc(100%-3.5rem)] flex justify-center">
+            <div className={`w-full h-[78dvh] lg:h-full overflow-hidden shadow-xl bg-white ${
+              device === 'phone' ? 'max-w-[400px] rounded-[2.25rem] border-[6px] border-dark-800 dark:border-dark-700' : 'max-w-[1100px] rounded-xl border border-cream-200 dark:border-white/10'
+            }`}>
+              <PreviewFrame title="Shop preview" className="w-full h-full block border-0">
+                <StorePage design={draft} store={previewStore} products={products} preview forceMode={previewMode} />
+              </PreviewFrame>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

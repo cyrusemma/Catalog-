@@ -26,6 +26,7 @@ import {
   ShareNetwork,
   UsersThree,
   UserList,
+  PaintBrush,
 } from '@phosphor-icons/react'
 import { supabase } from '../../lib/supabase'
 import { useCurrencyFormatter } from '../../hooks/useCurrencyFormatter'
@@ -303,6 +304,21 @@ export default function MerchantDashboard() {
       >
         {/* Share link — top of page, high visibility */}
         <CopyStoreLinkRow slug={store.slug} />
+
+        {/* Shop design entry point */}
+        <Link
+          to="/merchant/design"
+          className="flex items-center gap-4 rounded-2xl border border-cream-200 dark:border-white/10 bg-white dark:bg-dark-800 p-4 hover:border-brand-400/40 transition-colors"
+        >
+          <span className="w-11 h-11 rounded-xl bg-brand-400/15 text-brand-500 dark:text-brand-400 flex items-center justify-center flex-shrink-0">
+            <PaintBrush size={22} weight="duotone" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-semibold text-dark-800 dark:text-white">Design your shop</span>
+            <span className="block text-sm text-dark-800/60 dark:text-white/55">Pick a template made for what you sell, then make it yours</span>
+          </span>
+          <ArrowRight size={18} className="text-dark-800/40 dark:text-white/40 flex-shrink-0" />
+        </Link>
 
         {/* Onboarding Empty State */}
         {!productsLoading && (!products || products.length === 0) && (

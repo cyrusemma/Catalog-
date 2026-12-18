@@ -39,6 +39,7 @@ import WishlistSync from './components/ui/WishlistSync'
 import { useSignInStore } from './store/signInStore'
 import { useCustomerSession } from './hooks/useCustomerSession'
 import { applyTheme, initialColor, normalizeColorTheme, useThemeStore } from './store/themeStore'
+import { normalizeDesign } from './storefront/design'
 import PushPromptModal from './components/ui/PushPromptModal'
 import DealsOptInSync from './components/ui/DealsOptInSync'
 import AccountDeletionRestoreModal from './components/ui/AccountDeletionRestoreModal'
@@ -67,6 +68,7 @@ import { recordLastVisitedStore } from './lib/authRedirect'
 const BecomeMerchant = lazy(() => import('./pages/BecomeMerchant'))
 import OfflineGame from './pages/OfflineGame'
 const MerchantDashboard = lazy(() => import('./pages/merchant/MerchantDashboard'))
+const MerchantDesign = lazy(() => import('./pages/merchant/MerchantDesign'))
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'))
@@ -386,6 +388,8 @@ interface StoreDetails {
   maintenance_message?: string | null
   operating_hours?: string | null
   theme_color?: string
+  delivery_fee?: number | null
+  design?: unknown
 }
 
 /**
@@ -475,6 +479,8 @@ function MerchantStorefrontLayout({ children }: { children: React.ReactNode }) {
     maintenanceMode: !!store.maintenance_mode,
     maintenanceMessage: store.maintenance_message || null,
     operatingHours: store.operating_hours || null,
+    deliveryFee: store.delivery_fee ?? null,
+    design: normalizeDesign(store.design),
   } : {
     storeSlug: '',
     storeId: '',
@@ -492,6 +498,8 @@ function MerchantStorefrontLayout({ children }: { children: React.ReactNode }) {
     maintenanceMode: false,
     maintenanceMessage: null,
     operatingHours: null,
+    deliveryFee: null,
+    design: null,
   }
 
   useEffect(() => {
@@ -729,6 +737,7 @@ function AnimatedRoutes() {
 
         {/* Merchant dashboard — scoped to store owner, not platform admin */}
         <Route path="/merchant" element={<MerchantProtectedRoute><MerchantDashboard /></MerchantProtectedRoute>} />
+        <Route path="/merchant/design" element={<MerchantProtectedRoute><MerchantDesign /></MerchantProtectedRoute>} />
         <Route path="/dashboard" element={<MerchantProtectedRoute><MerchantDashboard /></MerchantProtectedRoute>} />
 
         {/* Admin */}

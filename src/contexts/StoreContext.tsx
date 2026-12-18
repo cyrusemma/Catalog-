@@ -10,6 +10,7 @@
  * storefront a completely self-contained render surface.
  */
 import { createContext, useContext } from 'react'
+import type { StoreDesign } from '../storefront/design'
 
 export interface StoreContextValue {
   storeSlug: string
@@ -28,6 +29,9 @@ export interface StoreContextValue {
   maintenanceMode: boolean
   maintenanceMessage: string | null
   operatingHours: string | null
+  deliveryFee: number | null
+  /** Template + sections chosen in "Design your shop"; null = classic layout. */
+  design: StoreDesign | null
 }
 
 const defaultValue: StoreContextValue = {
@@ -47,6 +51,8 @@ const defaultValue: StoreContextValue = {
   maintenanceMode: false,
   maintenanceMessage: null,
   operatingHours: null,
+  deliveryFee: null,
+  design: null,
 }
 
 export const StoreContext = createContext<StoreContextValue>(defaultValue)

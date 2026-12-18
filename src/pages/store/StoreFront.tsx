@@ -24,6 +24,7 @@ import { useCustomerSession } from '../../hooks/useCustomerSession'
 import { useStoreContext } from '../../contexts/StoreContext'
 import { useCatalogSearch } from '../../hooks/useCatalogSearch'
 import type { Product } from '../../types'
+import StorePage from '../../storefront/StorePage'
 
 // ─── Share Store Link button ────────────────────────────────────────────────
 
@@ -207,6 +208,57 @@ export default function StoreFront() {
     await qc.invalidateQueries({ queryKey: ['store', store.slug] })
   }
 
+  // Stores that picked a template in "Design your shop" render from that design.
+  if (storeContext.design) {
+    const belowHero = isOwner ? (
+      <div className="px-4 pt-4 max-w-6xl mx-auto">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--sf-border)] bg-[var(--sf-surface)] p-3 text-sm">
+          <span className="flex-1 min-w-[10rem] text-[var(--sf-muted)]">This is your shop. Customers see it without this bar.</span>
+          <Link to="/merchant/design" className="px-3 h-9 inline-flex items-center rounded-xl bg-[var(--sf-text)] text-[var(--sf-bg)] font-semibold">Edit design</Link>
+        </div>
+        <div className="mt-2"><ShareStoreLinkButton storeSlug={store.slug} /></div>
+      </div>
+    ) : store.id ? (
+      <div className="px-4 pt-4 max-w-6xl mx-auto">
+        <button
+          onClick={handleFollowToggle}
+          disabled={followingWorking}
+          className={`h-9 px-4 rounded-full text-sm font-semibold inline-flex items-center gap-1.5 border transition-colors ${
+            isFollowing ? 'border-[var(--sf-border)] text-[var(--sf-muted)]' : 'border-[var(--sf-text)]'
+          }`}
+        >
+          {isFollowing ? <><Check size={14} className="stroke-[3]" /> Following</> : '+ Follow this shop'}
+        </button>
+      </div>
+    ) : null
+
+    return (
+      <PullToRefresh onRefresh={handleRefresh}>
+        <StorePage
+          design={storeContext.design}
+          store={{
+            name: store.name,
+            slug: store.slug,
+            logo_url: store.logo_url,
+            hero_images: store.hero_images,
+            tagline: store.tagline,
+            whatsapp_number: store.whatsapp_number,
+            social_instagram: store.social_instagram,
+            social_tiktok: store.social_tiktok,
+            social_facebook: store.social_facebook,
+            operating_hours: storeContext.operatingHours,
+            delivery_fee: storeContext.deliveryFee,
+            minimum_order_amount: storeContext.minimumOrderAmount,
+          }}
+          products={products}
+          loading={isProductsLoading}
+          belowHero={belowHero}
+        />
+      </PullToRefresh>
+    )
+  }
+
+  // Classic layout (stores that haven't chosen a template yet)
   return (
     <PullToRefresh onRefresh={handleRefresh}>
         <div id="store-top" className="flex-1 bg-cream-50 dark:bg-dark-900 min-h-screen">
