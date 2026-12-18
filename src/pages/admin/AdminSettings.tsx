@@ -8,6 +8,7 @@ import { extensionForMime, isValidImageUrl, validateImageFile } from "../../lib/
 import { compressImage } from "../../lib/imageOptimization"
 import { formatPhoneNumber, playNotificationSound } from "../../lib/utils"
 import { toast } from "sonner"
+import { COLOR_THEMES, normalizeColorTheme } from "../../store/themeStore"
 import { getActiveSubscription, pushIsSupported, subscribeToPush, unsubscribeFromPush } from "../../lib/pushSubscription"
 
 const CURRENCIES = [
@@ -88,7 +89,7 @@ const emptyForm: SettingsForm = {
   order_auto_cancel_hours: "0",
   urgent_banner_active: false,
   urgent_banner_text: "",
-  theme_color: "amber",
+  theme_color: "golden",
   markup_percentage: "0",
 }
 
@@ -123,7 +124,7 @@ function formFromSettings(s: any): SettingsForm {
     order_auto_cancel_hours: s.order_auto_cancel_hours?.toString() || "0",
     urgent_banner_active: s.urgent_banner_active || false,
     urgent_banner_text: s.urgent_banner_text || "",
-    theme_color: s.theme_color || "amber",
+    theme_color: normalizeColorTheme(s.theme_color),
     markup_percentage: s.markup_percentage?.toString() || "0",
   }
 }
@@ -461,25 +462,29 @@ export default function AdminSettings() {
                 </div>
                 
                 <div>
-                  <label className="block text-gray-700 text-sm font-medium mb-3">Accent Color</label>
-                  <div className="flex gap-3">
-                    {[
-                      { id: 'amber', color: 'bg-amber-500' },
-                      { id: 'blue', color: 'bg-blue-500' },
-                      { id: 'green', color: 'bg-green-500' },
-                      { id: 'rose', color: 'bg-rose-500' },
-                      { id: 'purple', color: 'bg-purple-500' },
-                      { id: 'slate', color: 'bg-slate-800' },
-                    ].map(theme => (
-                      <button
-                        key={theme.id}
-                        type="button"
-                        onClick={() => set("theme_color", theme.id)}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${theme.color} ${form.theme_color === theme.id ? 'ring-4 ring-offset-2 ring-gray-200 scale-110' : 'hover:scale-110 opacity-80'}`}
-                      >
-                        {form.theme_color === theme.id && <CheckCircle size={16} className="text-white" />}
-                      </button>
-                    ))}
+                  <label className="block text-gray-700 text-sm font-medium mb-1">Store theme</label>
+                  <p className="text-gray-500 text-xs mb-3">Colours for buttons, links and highlights on your storefront, in light and dark mode.</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {COLOR_THEMES.map(theme => {
+                      const selected = form.theme_color === theme.value
+                      return (
+                        <button
+                          key={theme.value}
+                          type="button"
+                          onClick={() => set("theme_color", theme.value)}
+                          aria-pressed={selected}
+                          className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-colors ${selected ? 'border-gray-900 bg-gray-50' : 'border-gray-200 hover:border-gray-300'}`}
+                        >
+                          <span className={`w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center ${theme.swatchClass}`}>
+                            {selected && <CheckCircle size={14} className="text-white" />}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-medium text-gray-900 truncate">{theme.label}</span>
+                            <span className="block text-[11px] text-gray-500 truncate">{theme.subtitle}</span>
+                          </span>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
 

@@ -68,6 +68,19 @@ export function applyTheme(color: ColorTheme, mode: Mode) {
   metaTheme.setAttribute('content', metaColor)
 }
 
+/**
+ * Store themes saved before the four palettes existed used other names
+ * (amber, blue, green, purple, slate). Map them to the closest palette so
+ * every store renders with a real theme.
+ */
+export function normalizeColorTheme(value: string | null | undefined): ColorTheme {
+  const legacy: Record<string, ColorTheme> = {
+    amber: 'golden', slate: 'golden', blue: 'turquoise', green: 'turquoise', purple: 'rose',
+  }
+  if (value && isColor(value)) return value
+  return (value && legacy[value]) || 'golden'
+}
+
 const isColor = (v: unknown): v is ColorTheme => v === 'golden' || v === 'rose' || v === 'turquoise' || v === 'aurora'
 const isMode = (v: unknown): v is Mode => v === 'light' || v === 'dark' || v === 'system'
 

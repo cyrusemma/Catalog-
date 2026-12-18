@@ -38,7 +38,7 @@ import CartSync from './components/ui/CartSync'
 import WishlistSync from './components/ui/WishlistSync'
 import { useSignInStore } from './store/signInStore'
 import { useCustomerSession } from './hooks/useCustomerSession'
-import { applyTheme, initialColor, useThemeStore, type ColorTheme } from './store/themeStore'
+import { applyTheme, initialColor, normalizeColorTheme, useThemeStore } from './store/themeStore'
 import PushPromptModal from './components/ui/PushPromptModal'
 import DealsOptInSync from './components/ui/DealsOptInSync'
 import AccountDeletionRestoreModal from './components/ui/AccountDeletionRestoreModal'
@@ -456,7 +456,7 @@ function MerchantStorefrontLayout({ children }: { children: React.ReactNode }) {
   }, [storeSlug])
 
   const isOwner = !!user?.id && !!store && user.id === store.owner_id
-  const merchantThemeColor = (store?.theme_color as ColorTheme) || 'golden'
+  const merchantThemeColor = normalizeColorTheme(store?.theme_color)
 
   const ctxValue: StoreContextValue = store ? {
     storeSlug: store.slug,
