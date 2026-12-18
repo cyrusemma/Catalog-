@@ -64,7 +64,7 @@ export default function StoreFooter() {
   return (
     <footer className="mt-auto relative overflow-hidden">
       {/* Subtle brand tint */}
-      <div className="absolute inset-0 bg-gradient-to-t from-brand-400/8 via-brand-400/4 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-brand-400/10 via-brand-400/5 to-transparent pointer-events-none" />
 
       <div className="relative max-w-4xl mx-auto px-4 pt-12 pb-24 sm:pb-14 flex flex-col items-center text-center gap-8">
         {/* Store identity */}
@@ -106,7 +106,7 @@ export default function StoreFooter() {
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={label}
+                    aria-label={`${label}: ${value}`}
                     className={`flex items-center justify-center w-12 h-12 rounded-2xl bg-white/50 dark:bg-white/5 border border-brand-400/10 text-dark-800/60 dark:text-white/60 transition-all duration-300 shadow-sm hover:shadow-md hover:-translate-y-1 ${hoverClass}`}
                   >
                     <Icon size={22} weight="duotone" className="transition-transform group-hover:scale-110" />
@@ -127,7 +127,7 @@ export default function StoreFooter() {
         <div className="border-t border-brand-400/10 pt-6 w-full max-w-xs">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 text-sm text-dark-800/40 dark:text-white/30 hover:text-brand-400 transition-colors group"
+            className="inline-flex items-center gap-2 text-sm text-dark-800/60 dark:text-white/55 hover:text-brand-400 transition-colors group"
           >
             <ArrowSquareOut
               size={14}
@@ -137,10 +137,10 @@ export default function StoreFooter() {
             Browse the full marketplace
           </Link>
           <div className="mt-3 flex flex-col items-center gap-2">
-            <p className="text-[11px] text-dark-800/25 dark:text-white/20">
+            <p className="text-[11px] text-dark-800/50 dark:text-white/45">
               &copy; {new Date().getFullYear()} {storeName}. All rights reserved.
             </p>
-            <div className="flex items-center gap-3 text-[11px] text-dark-800/25 dark:text-white/20">
+            <div className="flex items-center gap-3 text-[11px] text-dark-800/50 dark:text-white/45">
               <Link to="/privacy" className="hover:text-brand-400 transition-colors">Privacy Policy</Link>
               <span>•</span>
               <Link to="/terms" className="hover:text-brand-400 transition-colors">Terms of Service</Link>
