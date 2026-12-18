@@ -43,23 +43,26 @@ export default defineConfig({
         return deps.filter(dep => !dep.includes('/motion-'))
       },
     },
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) {
-            return undefined
-          }
-
-          if (id.includes('@supabase')) return 'supabase'
-          if (id.includes('@tanstack')) return 'react-query'
-          if (id.includes('react-router-dom')) return 'router'
-          if (id.includes('framer-motion')) return 'motion'
-          if (id.includes('recharts') || id.includes('d3-')) return 'charts'
-          if (id.includes('react-quill') || id.includes('quill')) return 'quill'
-          if (id.includes('@phosphor-icons')) return 'phosphor'
-          if (id.includes('lucide-react')) return 'icons'
-
-          return 'vendor'
+        // Vendor chunks. includeDependenciesRecursively must stay false: when it
+        // was on (the manualChunks default) the charts group pulled React and
+        // friends into itself, so every shopper page downloaded the 520 KB
+        // charting library that only the admin dashboard uses.
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-is|use-sync-external-store)[\\/]/, priority: 100 },
+            { name: 'supabase', test: /[\\/]node_modules[\\/]@supabase[\\/]/, priority: 90 },
+            { name: 'react-query', test: /[\\/]node_modules[\\/]@tanstack[\\/]/, priority: 90 },
+            { name: 'router', test: /[\\/]node_modules[\\/](react-router|react-router-dom|@remix-run)[\\/]/, priority: 90 },
+            { name: 'motion', test: /[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/, priority: 90 },
+            { name: 'charts', test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|@reduxjs|redux|react-redux|reselect|immer|es-toolkit|decimal\.js-light)[\\/]/, priority: 80 },
+            { name: 'quill', test: /[\\/]node_modules[\\/](react-quill|quill|parchment)[\\/]/, priority: 80 },
+            { name: 'phosphor', test: /[\\/]node_modules[\\/]@phosphor-icons[\\/]/, priority: 80 },
+            { name: 'icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]/, priority: 80 },
+            { name: 'vendor', test: /[\\/]node_modules[\\/]/, priority: 10 },
+          ],
         },
       },
     },
