@@ -706,7 +706,7 @@ export default function Home() {
         className="py-8 sm:py-16"
       >
         <div className="max-w-7xl mx-auto px-4">
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-[2.5rem] bg-white dark:bg-dark-800 border border-dark-800/8 dark:border-white/10 p-5 sm:p-10 lg:p-12 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-12">
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-[2.5rem] bg-white dark:bg-dark-800 border border-dark-800/10 dark:border-white/10 p-5 sm:p-10 lg:p-12 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6 sm:gap-12">
 
             {/* Left Column: Editorial Copy & Action */}
             <div className="space-y-3 sm:space-y-4 text-center lg:text-left relative z-10 max-w-xl w-full">

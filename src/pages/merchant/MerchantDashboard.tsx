@@ -54,7 +54,7 @@ function CopyStoreLinkRow({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="flex items-center gap-3 bg-brand-400/8 border border-brand-400/20 rounded-2xl px-4 py-3">
+    <div className="flex items-center gap-3 bg-brand-400/10 border border-brand-400/20 rounded-2xl px-4 py-3">
       <div className="flex-1 min-w-0">
         <p className="text-[10px] font-bold uppercase tracking-wider text-brand-400 mb-0.5">
           Your store link

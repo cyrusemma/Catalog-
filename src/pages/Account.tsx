@@ -1262,7 +1262,7 @@ function StoreCreationWizard({ onCancel, onSuccess }: { onCancel: () => void; on
           animate={{ opacity: 1, x: 0 }}
           className="space-y-4"
         >
-          <div className="bg-cream-50 dark:bg-dark-700/50 border border-cream-200 dark:border-white/8 rounded-2xl p-4 space-y-2.5">
+          <div className="bg-cream-50 dark:bg-dark-700/50 border border-cream-200 dark:border-white/10 rounded-2xl p-4 space-y-2.5">
             <p className="text-xs font-bold uppercase tracking-wider text-dark-800/45 dark:text-white/30 mb-3">Your store details</p>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
               <span className="text-dark-800/50 dark:text-white/40 text-xs">Store Name</span>

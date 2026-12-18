@@ -259,7 +259,7 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
                   <p className={`font-bold text-dark-800 dark:text-white truncate ${compact ? 'text-xs sm:text-sm' : 'text-sm'}`}>
                     {priceRange.displayString}
                   </p>
-                  <span className="text-[10px] text-dark-800/40 dark:text-white/38 font-medium">
+                  <span className="text-[10px] text-dark-800/40 dark:text-white/40 font-medium">
                     {product.variants?.length} options
                   </span>
                 </div>
