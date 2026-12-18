@@ -4,7 +4,7 @@
  * `stores.design`. A store with no design keeps the classic storefront.
  */
 
-export type TemplateId = 'fresh' | 'kitchen' | 'maison' | 'studio' | 'glow' | 'market'
+export type TemplateId = 'fresh' | 'kitchen' | 'maison' | 'studio' | 'glow' | 'market' | 'services'
 
 export type SectionType = 'hero' | 'notice' | 'featured' | 'catalog' | 'about' | 'hours' | 'faq' | 'contact'
 
@@ -44,8 +44,8 @@ export interface Palette {
   accent: string
 }
 
-export type ProductLayout = 'cards' | 'menu' | 'editorial' | 'lookbook' | 'grid'
-export type HeroStyle = 'photo-card' | 'menu-board' | 'cinematic' | 'statement' | 'arch' | 'banner'
+export type ProductLayout = 'cards' | 'menu' | 'editorial' | 'lookbook' | 'grid' | 'services'
+export type HeroStyle = 'photo-card' | 'menu-board' | 'cinematic' | 'statement' | 'arch' | 'banner' | 'booking'
 
 export interface Template {
   id: TemplateId
@@ -140,7 +140,7 @@ export const TEMPLATES: Template[] = [
   {
     id: 'studio',
     name: 'Studio',
-    bestFor: 'Fashion, clothing, shoes',
+    bestFor: 'T-shirts, dresses, shoes, fashion',
     description: 'A lookbook: bold type and tall photos that show the fit.',
     fonts: { display: "'Archivo', sans-serif", body: "'Hanken Grotesk', sans-serif", google: [] },
     headingStyle: { textTransform: 'uppercase', fontStretch: '125%', fontWeight: 800, letterSpacing: '-0.01em' },
@@ -185,8 +185,8 @@ export const TEMPLATES: Template[] = [
   {
     id: 'market',
     name: 'Market',
-    bestFor: 'Electronics, general goods',
-    description: 'Clean and practical. Search, sort and lots of products on one screen.',
+    bestFor: 'Mixed goods, electronics, a bit of everything',
+    description: 'Clean and practical. Search, sort and lots of products on one screen, grouped by category.',
     fonts: { display: "'Archivo', sans-serif", body: "'Hanken Grotesk', sans-serif", google: [] },
     light: { bg: '#F5F6F8', surface: '#FFFFFF', text: '#14171F', muted: '#5E6573', border: '#E1E4EA', accent: '#2459D8' },
     dark: { bg: '#0E1016', surface: '#171A22', text: '#ECEEF3', muted: '#98A0B0', border: '#262A35', accent: '#5B86F0' },
@@ -202,14 +202,58 @@ export const TEMPLATES: Template[] = [
       s('contact', { title: 'Questions before you buy?', text: 'Ask us anything about a product on WhatsApp.', buttonLabel: 'Chat on WhatsApp' }),
     ],
   },
+  {
+    id: 'services',
+    name: 'Appointments',
+    bestFor: 'Hair, tailoring, repairs, any service',
+    description: 'A price list with a Book button on every service. Clients book on WhatsApp with the service already typed in.',
+    fonts: { display: "'Fraunces', serif", body: "'Hanken Grotesk', sans-serif", google: ['Fraunces:opsz,wght@9..144,500..700'] },
+    light: { bg: '#F2F4F1', surface: '#FFFFFF', text: '#17231F', muted: '#5C6B66', border: '#DCE3DF', accent: '#1F6F5C' },
+    dark: { bg: '#0F1513', surface: '#17201D', text: '#E8EFEC', muted: '#9AABA5', border: '#26322E', accent: '#4FB79A' },
+    radius: 16,
+    imageRatio: '1 / 1',
+    hero: 'booking',
+    products: 'services',
+    defaultSections: () => [
+      s('hero', { buttonLabel: 'Book on WhatsApp' }),
+      s('notice', { text: 'Appointments Monday to Saturday. Walk-ins welcome when we’re free.' }),
+      s('catalog', { title: 'Services & prices', showSearch: false }),
+      s('about', { title: 'About us', text: 'Tell clients who does the work, how long you’ve been doing it and what to expect at an appointment.' }),
+      s('hours', { title: 'Hours & location' }),
+      s('faq', { title: 'Before you book', items: [
+        { q: 'How do I book?', a: 'Tap Book next to a service. WhatsApp opens with the service filled in, and we reply with a time.' },
+        { q: 'Do you come to me?', a: 'Say whether you offer home service and what it costs.' },
+      ] }),
+      s('contact', { title: 'Not sure what you need?', text: 'Describe it on WhatsApp and we’ll tell you the price.', buttonLabel: 'Chat on WhatsApp' }),
+    ],
+  },
 ]
 
 export const getTemplate = (id: string | undefined | null): Template =>
   TEMPLATES.find(t => t.id === id) ?? TEMPLATES[0]
 
+/** What a business sells, chosen at sign-up (also picks the starting template). */
+export const BUSINESS_CATEGORIES = [
+  'Fashion & Apparel',
+  'Perfume & Fragrance',
+  'Beauty & Cosmetics',
+  'Food & Catering',
+  'Drinks & Juice',
+  'Services & Appointments',
+  'Electronics & Tech',
+  'Home & Decor',
+  'Jewelry & Accessories',
+  'Sports & Fitness',
+  'Art & Crafts',
+  'Books & Stationery',
+  'Mixed / General goods',
+  'Other',
+]
+
 /** Suggest a template from the business category chosen at sign-up. */
 export function suggestTemplate(businessCategory?: string | null): TemplateId {
   const c = (businessCategory || '').toLowerCase()
+  if (c.includes('service') || c.includes('salon') || c.includes('repair') || c.includes('tailor')) return 'services'
   if (c.includes('food') || c.includes('grocer')) return 'kitchen'
   if (c.includes('fashion') || c.includes('apparel') || c.includes('jewel')) return 'studio'
   if (c.includes('beauty') || c.includes('cosmetic')) return 'glow'
@@ -274,7 +318,8 @@ export function inkOn(hex: string): string {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(v.slice(i, i + 2), 16) / 255)
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
   const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-  return L > 0.4 ? '#111111' : '#FFFFFF'
+  // Pick whichever gives more contrast (#111111 has a luminance of about 0.0056)
+  return (L + 0.05) / 0.0556 > 1.05 / (L + 0.05) ? '#111111' : '#FFFFFF'
 }
 
 const loadedFonts = new Set<string>()

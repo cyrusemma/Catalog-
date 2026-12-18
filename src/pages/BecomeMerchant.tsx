@@ -20,6 +20,7 @@ import { supabase } from '../lib/supabase'
 import { formatPhoneNumber } from '../lib/utils'
 import { useSignInStore } from '../store/signInStore'
 import SEOHead from '../components/layout/SEOHead'
+import { BUSINESS_CATEGORIES } from '../storefront/design'
 
 const BENEFITS = [
   {
@@ -66,18 +67,6 @@ const BENEFITS = [
   },
 ]
 
-const BUSINESS_CATEGORIES = [
-  'Fashion & Apparel',
-  'Electronics & Tech',
-  'Beauty & Cosmetics',
-  'Home & Decor',
-  'Food & Groceries',
-  'Jewelry & Accessories',
-  'Sports & Fitness',
-  'Art & Crafts',
-  'Books & Stationery',
-  'Other',
-]
 
 export default function BecomeMerchant() {
   const navigate = useNavigate()

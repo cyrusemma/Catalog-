@@ -8,6 +8,8 @@ import { useAdminContext } from '../../hooks/useAdminContext'
 import { formatPrice, playNotificationSound } from '../../lib/utils'
 import { toast } from 'sonner'
 import AdminErrorBoundary from './AdminErrorBoundary'
+import ManagingBanner from './ManagingBanner'
+import { useManagedStore } from '../../store/managedStoreStore'
 
 type NavItem = { path: string; label: string; icon: typeof LayoutDashboard; exact?: boolean; adminOnly?: boolean }
 
@@ -75,6 +77,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isAdmin, setIsAdmin] = useState(false)
   const [storeName, setStoreName] = useState('Admin')
   const [storeSlug, setStoreSlug] = useState('')
+  const managed = useManagedStore(s => s.store)
+  const stopManaging = useManagedStore(s => s.stop)
 
   // Real-time sound notification listener for new orders
   useEffect(() => {
@@ -146,10 +150,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       if (!session?.user || !mounted) return
 
       const admin = session.user.app_metadata?.role === 'admin'
-      setIsAdmin(admin)
 
+      // Running a client's store: show exactly what its owner would see.
+      if (admin && managed) {
+        setIsAdmin(false)
+        setStoreName(managed.name)
+        setStoreSlug(managed.slug)
+        return
+      }
+
+      setIsAdmin(admin)
       if (admin) {
         setStoreName('Platform Admin')
+        setStoreSlug('')
         return
       }
 
@@ -169,9 +182,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => {
       mounted = false
     }
-  }, [])
+  }, [managed])
 
   const handleLogout = async () => {
+    stopManaging()
     await supabase.auth.signOut()
     // Drop cached admin data so the next account to sign in on this browser
     // never sees the previous account's role or numbers.
@@ -231,7 +245,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="min-w-0">
             <span className="block font-bold text-gray-900 truncate max-w-[140px] leading-tight">{storeName}</span>
             <span className={`block text-[11px] font-medium leading-tight ${isAdmin ? 'text-gray-500' : 'text-emerald-700'}`}>
-              {isAdmin ? 'Platform admin' : 'Your store'}
+              {isAdmin ? 'Platform admin' : managed ? 'Client store' : 'Your store'}
             </span>
           </div>
         </div>
@@ -319,7 +333,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           rel="noopener noreferrer"
           className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-all"
         >
-          <ExternalLink size={17} /> {storeSlug ? 'View your store' : 'View marketplace'}
+          <ExternalLink size={17} /> {storeSlug ? (managed ? 'View their store' : 'View your store') : 'View marketplace'}
         </a>
         <button
           type="button"
@@ -413,6 +427,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main content */}
       <main className="lg:ml-56">
+        <ManagingBanner />
         <AdminErrorBoundary key={location.pathname}>{children}</AdminErrorBoundary>
       </main>
     </div>

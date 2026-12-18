@@ -39,6 +39,7 @@ import WishlistSync from './components/ui/WishlistSync'
 import { useSignInStore } from './store/signInStore'
 import { useCustomerSession } from './hooks/useCustomerSession'
 import { applyTheme, initialColor, normalizeColorTheme, useThemeStore } from './store/themeStore'
+import { useManagedStore } from './store/managedStoreStore'
 import { normalizeDesign } from './storefront/design'
 import PushPromptModal from './components/ui/PushPromptModal'
 import DealsOptInSync from './components/ui/DealsOptInSync'
@@ -180,7 +181,10 @@ function MerchantProtectedRoute({ children }: { children: React.ReactNode }) {
         return
       }
 
-      const has = await checkUserStore(currentSession.user.id)
+      // Platform admins may open merchant screens to run a client's store.
+      const has = currentSession.user.app_metadata?.role === 'admin'
+        ? true
+        : await checkUserStore(currentSession.user.id)
       if (mounted) setHasStore(has)
       if (mounted) setLoading(false)
     }
@@ -459,7 +463,10 @@ function MerchantStorefrontLayout({ children }: { children: React.ReactNode }) {
     }
   }, [storeSlug])
 
-  const isOwner = !!user?.id && !!store && user.id === store.owner_id
+  const managedId = useManagedStore(s => s.store?.id)
+  // An admin running this store for a client sees it as its owner does.
+  const isOwner = !!user?.id && !!store && (user.id === store.owner_id
+    || (user.app_metadata?.role === 'admin' && managedId === store.id))
   const merchantThemeColor = normalizeColorTheme(store?.theme_color)
 
   const ctxValue: StoreContextValue = store ? {

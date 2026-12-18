@@ -25,6 +25,7 @@ import { useStoreContext } from '../../contexts/StoreContext'
 import { useCatalogSearch } from '../../hooks/useCatalogSearch'
 import type { Product } from '../../types'
 import StorePage from '../../storefront/StorePage'
+import { useManagedStore } from '../../store/managedStoreStore'
 
 // ─── Share Store Link button ────────────────────────────────────────────────
 
@@ -89,6 +90,7 @@ export default function StoreFront() {
   const formatPrice = useCurrencyFormatter()
   const { storeSlug } = useParams<{ storeSlug: string }>()
   const { session, profile, isLoggedIn } = useCustomerSession()
+  const managedId = useManagedStore(s => s.store?.id)
   const qc = useQueryClient()
   const [followingWorking, setFollowingWorking] = useState(false)
   const [search, setSearch] = useState('')
@@ -175,7 +177,8 @@ export default function StoreFront() {
     }
   }, [storeSlug])
 
-  const isOwner = !!session?.user?.id && session.user.id === store.owner_id
+  const isOwner = !!session?.user?.id && (session.user.id === store.owner_id
+    || (session.user.app_metadata?.role === 'admin' && managedId === store.id))
 
   const categories = ['All', ...Array.from(new Set(products?.map(p => p.category).filter(Boolean)))]
   const featuredProducts = products?.filter(p => p.is_featured) || []

@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { MagnifyingGlass, WhatsappLogo, InstagramLogo, TiktokLogo, FacebookLogo, Clock, Truck, Receipt, MapPin, Plus, Minus } from '@phosphor-icons/react'
+import { MagnifyingGlass, WhatsappLogo, InstagramLogo, TiktokLogo, FacebookLogo, Clock, Truck, Receipt, MapPin, Plus, Minus, CalendarCheck } from '@phosphor-icons/react'
 import Image from '../components/ui/Image'
 import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
 import { effectivePrice } from '../lib/utils'
@@ -83,6 +83,12 @@ function ProductLink({ ctx, product, className, style, children }: { ctx: Ctx; p
 }
 
 const soldOut = (p: Product) => p.stock_status === 'out_of_stock'
+
+/** wa.me link to the store with a message typed in, or undefined without a number. */
+function waLink(store: StorePageStore, message: string) {
+  const n = store.whatsapp_number?.replace(/\D/g, '')
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent(message)}` : undefined
+}
 
 function Hint({ children }: { children: ReactNode }) {
   return (
@@ -209,6 +215,34 @@ function Hero({ ctx, section }: { ctx: Ctx; section: Section }) {
         ) : (
           <div className="mx-auto w-full max-w-sm aspect-[3/4] bg-[var(--sf-accent)] opacity-20" style={{ borderRadius: '999px 999px var(--sf-radius) var(--sf-radius)' }} />
         )}
+      </section>
+    )
+  }
+
+  if (t.hero === 'booking') {
+    const book = waLink(store, `Hi ${store.name}, I’d like to book an appointment.`)
+    return (
+      <section className="px-4 pt-8 max-w-6xl mx-auto">
+        <div className={`grid gap-6 items-stretch ${img ? 'md:grid-cols-[1.1fr_1fr]' : ''}`}>
+          <div className="flex flex-col justify-center py-4">
+            {logo && <div className="mb-5">{logo}</div>}
+            <Heading ctx={ctx} as="h1" className="text-[2.75rem] sm:text-6xl leading-[1.02] max-w-xl">{headline}</Heading>
+            {sub && <p className="mt-4 text-lg text-[var(--sf-muted)] max-w-md">{sub}</p>}
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+              {button && (book && !ctx.preview
+                ? <AccentButton href={book}><WhatsappLogo size={18} weight="fill" /> {button}</AccentButton>
+                : <AccentButton onClick={scrollToCatalog}><CalendarCheck size={18} /> {button}</AccentButton>)}
+              {store.operating_hours && (
+                <span className="inline-flex items-center gap-1.5 text-sm text-[var(--sf-muted)]"><Clock size={15} /> {store.operating_hours}</span>
+              )}
+            </div>
+          </div>
+          {img && (
+            <div className="overflow-hidden" style={{ borderRadius: 'var(--sf-radius)' }}>
+              <Image src={img} alt="" priority className="w-full h-full min-h-[260px] max-h-[520px] aspect-[4/3] md:aspect-auto object-cover" />
+            </div>
+          )}
+        </div>
       </section>
     )
   }
@@ -346,9 +380,55 @@ function MenuList({ ctx, products }: { ctx: Ctx; products: Product[] }) {
   )
 }
 
+/** Price list for service businesses: each row books that service on WhatsApp. */
+function ServiceList({ ctx, products }: { ctx: Ctx; products: Product[] }) {
+  return (
+    <ul className="grid lg:grid-cols-2 gap-3">
+      {products.map(p => {
+        const unavailable = soldOut(p)
+        const book = waLink(ctx.store, `Hi ${ctx.store.name}, I’d like to book: ${p.title} (${ctx.price(p)}). When are you free?`)
+        const desc = stripHtml(p.description)
+        return (
+          <li key={p.id} className="flex gap-4 p-4 bg-[var(--sf-surface)] border border-[var(--sf-border)]" style={{ borderRadius: 'var(--sf-radius)' }}>
+            {p.images?.[0] && (
+              <ProductLink ctx={ctx} product={p} className="flex-shrink-0">
+                <img src={p.images[0]} alt="" loading="lazy" className="w-20 h-20 object-cover" style={{ borderRadius: 'calc(var(--sf-radius) * 0.6)' }} />
+              </ProductLink>
+            )}
+            <div className="min-w-0 flex-1 flex flex-col">
+              <ProductLink ctx={ctx} product={p} className="block">
+                <Heading ctx={ctx} as="h3" className="text-lg leading-snug">{p.title}</Heading>
+              </ProductLink>
+              {desc && <p className="mt-1 text-sm text-[var(--sf-muted)] line-clamp-2">{desc}</p>}
+              <div className="mt-auto pt-3 flex items-center justify-between gap-3">
+                <span className="font-semibold">{ctx.price(p)}</span>
+                {unavailable ? (
+                  <span className="text-sm text-[var(--sf-muted)]">Not available right now</span>
+                ) : book && !ctx.preview ? (
+                  <a href={book} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 h-10 px-4 text-sm font-semibold bg-[var(--sf-accent)] text-[var(--sf-accent-ink)] hover:opacity-90"
+                    style={{ borderRadius: 'min(var(--sf-radius), 999px)' }}>
+                    <WhatsappLogo size={16} weight="fill" /> Book
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 h-10 px-4 text-sm font-semibold bg-[var(--sf-accent)] text-[var(--sf-accent-ink)]"
+                    style={{ borderRadius: 'min(var(--sf-radius), 999px)' }}>
+                    <WhatsappLogo size={16} weight="fill" /> Book
+                  </span>
+                )}
+              </div>
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function ProductCollection({ ctx, products }: { ctx: Ctx; products: Product[] }) {
   const { t } = ctx
   if (t.products === 'menu') return <MenuList ctx={ctx} products={products} />
+  if (t.products === 'services') return <ServiceList ctx={ctx} products={products} />
   const cols =
     t.products === 'editorial' ? 'grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12'
     : t.products === 'lookbook' ? 'grid-cols-2 lg:grid-cols-4 gap-x-1 gap-y-8'
@@ -452,7 +532,9 @@ function Catalog({ ctx, section }: { ctx: Ctx; section: Section }) {
         ) : ctx.products.length ? (
           <p className="py-12 text-center text-[var(--sf-muted)]">Nothing matches that. Try another word or category.</p>
         ) : (
-          <p className="py-12 text-center text-[var(--sf-muted)]">{ctx.preview ? 'Your products will appear here once you add them.' : 'No products yet. Check back soon.'}</p>
+          <p className="py-12 text-center text-[var(--sf-muted)]">{ctx.t.products === 'services'
+            ? (ctx.preview ? 'Your services will appear here once you add them as products, with a price each.' : 'No services listed yet. Message us on WhatsApp to ask.')
+            : (ctx.preview ? 'Your products will appear here once you add them.' : 'No products yet. Check back soon.')}</p>
         )}
       </div>
     </section>
@@ -481,8 +563,8 @@ function Hours({ ctx, section }: { ctx: Ctx; section: Section }) {
   const { store } = ctx
   const rows = [
     store.operating_hours && { Icon: Clock, label: 'Opening hours', value: store.operating_hours },
-    store.delivery_fee != null && { Icon: Truck, label: 'Delivery', value: Number(store.delivery_fee) > 0 ? `From ${ctx.formatPrice(Number(store.delivery_fee))}` : 'Free delivery' },
-    !!store.minimum_order_amount && Number(store.minimum_order_amount) > 0 && { Icon: Receipt, label: 'Minimum order', value: ctx.formatPrice(Number(store.minimum_order_amount)) },
+    ctx.t.id !== 'services' && store.delivery_fee != null && { Icon: Truck, label: 'Delivery', value: Number(store.delivery_fee) > 0 ? `From ${ctx.formatPrice(Number(store.delivery_fee))}` : 'Free delivery' },
+    ctx.t.id !== 'services' && !!store.minimum_order_amount && Number(store.minimum_order_amount) > 0 && { Icon: Receipt, label: 'Minimum order', value: ctx.formatPrice(Number(store.minimum_order_amount)) },
     section.props.location && { Icon: MapPin, label: 'Find us', value: section.props.location },
   ].filter(Boolean) as { Icon: typeof Clock; label: string; value: string }[]
 
@@ -529,9 +611,7 @@ function Faq({ ctx, section }: { ctx: Ctx; section: Section }) {
 
 function Contact({ ctx, section }: { ctx: Ctx; section: Section }) {
   const { store } = ctx
-  const wa = store.whatsapp_number
-    ? `https://wa.me/${store.whatsapp_number.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${store.name}, `)}`
-    : undefined
+  const wa = waLink(store, `Hi ${store.name}, `)
   const socials = [
     store.social_instagram && { label: 'Instagram', href: socialHref(store.social_instagram, 'https://instagram.com/'), Icon: InstagramLogo },
     store.social_tiktok && { label: 'TikTok', href: socialHref(store.social_tiktok, 'https://tiktok.com/@'), Icon: TiktokLogo },

@@ -11,8 +11,12 @@ import {
   Tag, 
   ChevronDown, 
   Edit, 
-  Plus 
+  Plus,
+  Settings2,
 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { useManagedStore } from '../../store/managedStoreStore'
+import { BUSINESS_CATEGORIES, TEMPLATES, designForTemplate, suggestTemplate, type TemplateId } from '../../storefront/design'
 import AdminLayout from '../../components/admin/AdminLayout'
 import { supabase } from '../../lib/supabase'
 import { formatPrice } from '../../lib/utils'
@@ -71,9 +75,19 @@ export default function AdminApprovals() {
     business_category: '',
     description: '',
     approval_status: 'approved' as 'pending' | 'approved' | 'rejected',
+    template: '' as TemplateId | '',
   })
   
   const qc = useQueryClient()
+  const navigate = useNavigate()
+  const startManaging = useManagedStore(st => st.start)
+
+  /** Run a client's store: every admin and merchant screen switches to it. */
+  const manageStore = (store: { id: string; name: string; slug: string }) => {
+    startManaging({ id: store.id, name: store.name, slug: store.slug })
+    qc.invalidateQueries()
+    navigate('/merchant')
+  }
 
   // Fetch profiles for owner selection lookup dropdown
   const { data: profiles } = useQuery({
@@ -171,7 +185,7 @@ export default function AdminApprovals() {
 
   // Mutation to save/update stores (Admin Creation / Edit Assignment)
   const saveStoreMutation = useMutation({
-    mutationFn: async (payload: typeof storeForm) => {
+    mutationFn: async (payload: typeof storeForm): Promise<{ id: string; name: string; slug: string } | null> => {
       const dbPayload = {
         name: payload.name,
         slug: payload.slug,
@@ -188,18 +202,35 @@ export default function AdminApprovals() {
           .update(dbPayload)
           .eq('id', editingStore.id)
         if (error) throw error
-      } else {
-        const { error } = await supabase
-          .from('stores')
-          .insert(dbPayload)
-        if (error) throw error
+        return null
       }
+
+      // New store: start it on the chosen template so it looks finished from day one.
+      const design = payload.template ? designForTemplate(payload.template) : null
+      const insert = (row: Record<string, unknown>) =>
+        supabase.from('stores').insert(row).select('id, name, slug').single()
+      let { data, error } = await insert(design ? { ...dbPayload, design } : dbPayload)
+      if (error && design && /design/i.test(error.message)) {
+        // The store-design database update hasn't been run yet: create it without one.
+        ;({ data, error } = await insert(dbPayload))
+        if (!error) toast.warning('Store created without a template. Run the store-design database update to use templates.')
+      }
+      if (error) throw error
+      return data
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
       qc.invalidateQueries({ queryKey: ['admin-approvals', 'stores'] })
       setIsStoreModalOpen(false)
       setEditingStore(null)
-      toast.success(editingStore ? 'Store updated successfully!' : 'Store created successfully!')
+      if (created) {
+        toast.success(`${created.name} is ready.`, {
+          description: 'Add their products, photos and hours next.',
+          duration: 10000,
+          action: { label: 'Manage it now', onClick: () => manageStore(created) },
+        })
+      } else {
+        toast.success('Store updated.')
+      }
     },
     onError: (err: any) => {
       toast.error(`Failed to save store: ${err.message}`)
@@ -236,9 +267,17 @@ export default function AdminApprovals() {
       business_category: store.business_category || '',
       description: store.description || '',
       approval_status: store.approval_status || 'approved',
+      template: '',
     })
     setIsStoreModalOpen(true)
   }
+
+  // One shop per account: merchant screens find a user's shop by owner.
+  const ownerOfStore = useMemo(() => {
+    const m = new Map<string, string>()
+    stores?.forEach(st => { if (st.owner_id) m.set(st.owner_id, st.name) })
+    return m
+  }, [stores])
 
   const filteredProducts = products?.filter(product => {
     const matchesTab = product.approval_status === activeTab
@@ -358,6 +397,7 @@ export default function AdminApprovals() {
                   business_category: '',
                   description: '',
                   approval_status: 'approved',
+                  template: '',
                 })
                 setIsStoreModalOpen(true)
               }}
@@ -543,7 +583,14 @@ export default function AdminApprovals() {
                       </button>
                     </div>
                     
-                    <div className="flex items-center gap-2 justify-end mt-1">
+                    <div className="flex flex-wrap items-center gap-2 justify-end mt-1">
+                      <button
+                        onClick={() => manageStore(store)}
+                        title="Open this store's dashboard and run it for the client"
+                        className="flex items-center gap-1 bg-gray-900 text-white hover:bg-gray-800 px-3 py-2 rounded-xl text-xs font-semibold transition-colors"
+                      >
+                        <Settings2 size={14} /> Manage
+                      </button>
                       <button
                         onClick={() => openEditStoreModal(store)}
                         className="flex items-center gap-1 bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 px-3 py-2 rounded-xl text-xs font-semibold transition-colors"
@@ -579,7 +626,7 @@ export default function AdminApprovals() {
       {/* Create/Edit Store Modal */}
       {isStoreModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl w-full max-w-lg overflow-hidden border border-gray-150 shadow-2xl p-6 relative flex flex-col gap-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto border border-gray-150 shadow-2xl p-6 relative flex flex-col gap-4">
             <button
               onClick={() => {
                 setIsStoreModalOpen(false)
@@ -595,7 +642,7 @@ export default function AdminApprovals() {
               {editingStore ? 'Edit Store Credentials' : 'Create & Assign Store'}
             </h2>
             <p className="text-xs text-gray-400 -mt-2">
-              {editingStore ? 'Modify store details and merchant ownership.' : 'Deploy a new vendor storefront instantly.'}
+              {editingStore ? 'Change the details, or hand the store to the client’s account.' : 'Set up a shop for a client. You can run it for them, and hand it over to their account later.'}
             </p>
 
             <form
@@ -642,7 +689,7 @@ export default function AdminApprovals() {
               </div>
 
               <div>
-                <label className="block text-gray-700 text-xs font-semibold mb-1">Assign Owner (Merchant Profile)</label>
+                <label className="block text-gray-700 text-xs font-semibold mb-1">Owner account</label>
                 <div className="relative">
                   <select
                     title="Select Owner"
@@ -650,27 +697,50 @@ export default function AdminApprovals() {
                     onChange={(e) => setStoreForm({ ...storeForm, owner_id: e.target.value })}
                     className="w-full border border-gray-200 focus:border-brand-400 rounded-xl px-3 py-2 text-sm outline-none bg-white text-gray-900 appearance-none cursor-pointer pr-10"
                   >
-                    <option value="">(Unassigned / Empty Owner)</option>
-                    {profiles?.map((profile: any) => (
-                      <option key={profile.id} value={profile.id}>
-                        {profile.display_name || 'No Name'} ({profile.email})
-                      </option>
-                    ))}
+                    <option value="">No owner yet (I’ll run it)</option>
+                    {profiles?.map((profile: any) => {
+                      const other = ownerOfStore.get(profile.id)
+                      const taken = !!other && profile.id !== editingStore?.owner_id
+                      return (
+                        <option key={profile.id} value={profile.id} disabled={taken}>
+                          {profile.display_name || 'No name'} ({profile.email}){taken ? ` — already owns ${other}` : ''}
+                        </option>
+                      )
+                    })}
                   </select>
                   <ChevronDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 </div>
+                <p className="text-[11px] text-gray-400 mt-1">When the client has signed up, pick their account here and they can run the shop themselves.</p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-gray-700 text-xs font-semibold mb-1">Business Category</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Clothing"
-                    value={storeForm.business_category}
-                    onChange={(e) => setStoreForm({ ...storeForm, business_category: e.target.value })}
-                    className="w-full border border-gray-200 focus:border-brand-400 rounded-xl px-3 py-2 text-sm outline-none bg-white text-gray-900"
-                  />
+                  <div className="relative">
+                    <select
+                      title="Business category"
+                      value={storeForm.business_category}
+                      onChange={(e) => {
+                        const business_category = e.target.value
+                        setStoreForm(prev => ({
+                          ...prev,
+                          business_category,
+                          // Follow the category until the admin picks a template themselves
+                          template: !editingStore && (prev.template === '' || prev.template === suggestTemplate(prev.business_category))
+                            ? suggestTemplate(business_category)
+                            : prev.template,
+                        }))
+                      }}
+                      className="w-full border border-gray-200 focus:border-brand-400 rounded-xl px-3 py-2 text-sm outline-none bg-white text-gray-900 appearance-none cursor-pointer pr-10"
+                    >
+                      <option value="">Choose…</option>
+                      {storeForm.business_category && !BUSINESS_CATEGORIES.includes(storeForm.business_category) && (
+                        <option value={storeForm.business_category}>{storeForm.business_category}</option>
+                      )}
+                      {BUSINESS_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <ChevronDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-gray-700 text-xs font-semibold mb-1">Approval Status</label>
@@ -689,6 +759,30 @@ export default function AdminApprovals() {
                   </div>
                 </div>
               </div>
+
+              {!editingStore && (
+                <div>
+                  <label className="block text-gray-700 text-xs font-semibold mb-1">Shop design</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[{ id: '' as const, name: 'Classic', bestFor: 'The standard store layout' }, ...TEMPLATES].map(t => {
+                      const on = storeForm.template === t.id
+                      return (
+                        <button
+                          key={t.id || 'classic'}
+                          type="button"
+                          onClick={() => setStoreForm({ ...storeForm, template: t.id })}
+                          aria-pressed={on}
+                          className={`text-left rounded-xl border px-3 py-2 transition-colors ${on ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 hover:border-gray-400 text-gray-900'}`}
+                        >
+                          <span className="block text-sm font-semibold">{t.name}</span>
+                          <span className={`block text-[11px] leading-snug ${on ? 'text-white/70' : 'text-gray-500'}`}>{t.bestFor}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-1">You can change colours and sections later in Design your shop.</p>
+                </div>
+              )}
 
               <div>
                 <label className="block text-gray-700 text-xs font-semibold mb-1">Description (Optional)</label>

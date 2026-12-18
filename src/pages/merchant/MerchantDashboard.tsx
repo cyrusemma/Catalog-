@@ -5,8 +5,8 @@
  * data. Mirrors the Shopify mental model: this is the merchant's own "admin"
  * that is entirely separate from the platform admin (/admin).
  */
-import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
@@ -30,6 +30,9 @@ import {
 } from '@phosphor-icons/react'
 import { supabase } from '../../lib/supabase'
 import { useCurrencyFormatter } from '../../hooks/useCurrencyFormatter'
+import { useMerchantScope } from '../../hooks/useMerchantScope'
+import { useManagedStore } from '../../store/managedStoreStore'
+import ManagingBanner from '../../components/admin/ManagingBanner'
 
 interface MerchantStore {
   id: string
@@ -132,26 +135,19 @@ function StatCard({
 
 export default function MerchantDashboard() {
   const formatPrice = useCurrencyFormatter()
-  const [userId, setUserId] = useState<string | null>(null)
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUserId(data.session?.user?.id ?? null)
-    })
-  }, [])
+  const scope = useMerchantScope()
+  const stopManaging = useManagedStore(s => s.stop)
 
   const { data: store, isLoading: storeLoading } = useQuery<MerchantStore>({
-    queryKey: ['merchant-store', userId],
+    queryKey: ['merchant-store', scope.key],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('stores')
-        .select('*')
-        .eq('owner_id', userId!)
+      const { data, error } = await scope
+        .scope(supabase.from('stores').select('*'))
         .single()
       if (error) throw error
       return data
     },
-    enabled: !!userId,
+    enabled: !!scope.key,
   })
 
   const { data: products, isLoading: productsLoading } = useQuery({
@@ -224,9 +220,13 @@ export default function MerchantDashboard() {
   })
 
   const handleSignOut = async () => {
+    stopManaging()
     await supabase.auth.signOut()
     window.location.href = '/'
   }
+
+  // A platform admin lands here without a client store picked: send them to pick one.
+  if (scope.adminWithoutStore) return <Navigate to="/admin/approvals" replace />
 
   if (storeLoading || !store) {
     return (
@@ -241,6 +241,7 @@ export default function MerchantDashboard() {
 
   return (
     <div className="min-h-screen bg-cream-50 dark:bg-dark-900 overflow-x-hidden">
+      <ManagingBanner />
       {/* Decorative background gradients */}
       <div className="fixed top-0 inset-x-0 h-[40vh] bg-gradient-to-b from-brand-400/5 to-transparent pointer-events-none -z-10" />
       <div className="fixed -top-32 -right-32 w-96 h-96 bg-brand-400/20 blur-[100px] rounded-full pointer-events-none -z-10" />

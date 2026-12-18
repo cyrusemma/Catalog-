@@ -3,14 +3,15 @@
  * page's sections, with a live phone preview. Saves to stores.design.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   CaretLeft, ArrowSquareOut, ArrowUp, ArrowDown, Eye, EyeSlash, CaretDown, Trash, Plus, Check, Sun, Moon, CircleNotch, Info, DeviceMobile, Desktop,
 } from '@phosphor-icons/react'
 import { supabase } from '../../lib/supabase'
-import { useCustomerSession } from '../../hooks/useCustomerSession'
+import { useMerchantScope } from '../../hooks/useMerchantScope'
+import ManagingBanner from '../../components/admin/ManagingBanner'
 import StorePage from '../../storefront/StorePage'
 import PreviewFrame from '../../storefront/PreviewFrame'
 import {
@@ -110,17 +111,17 @@ function SectionFields({ section, storeName, tagline, onChange }: {
 }
 
 export default function MerchantDesign() {
-  const { user } = useCustomerSession()
+  const scope = useMerchantScope()
   const qc = useQueryClient()
 
   const { data: store, isLoading } = useQuery({
-    queryKey: ['design-store', user?.id],
+    queryKey: ['design-store', scope.key],
     queryFn: async () => {
-      const { data, error } = await supabase.from('stores').select('*').eq('owner_id', user!.id).maybeSingle()
+      const { data, error } = await scope.scope(supabase.from('stores').select('*')).maybeSingle()
       if (error) throw error
       return data
     },
-    enabled: !!user?.id,
+    enabled: !!scope.key,
   })
 
   const { data: products } = useQuery<Product[]>({
@@ -167,6 +168,8 @@ export default function MerchantDesign() {
 
   const template = getTemplate(draft?.template)
   const presentTypes = useMemo(() => new Set(draft?.sections.map(s => s.type)), [draft])
+
+  if (scope.adminWithoutStore) return <Navigate to="/admin/approvals" replace />
 
   if (isLoading || !draft || !store) {
     return (
@@ -239,6 +242,7 @@ export default function MerchantDesign() {
 
   return (
     <div className="min-h-dvh bg-cream-50 dark:bg-dark-900 text-dark-800 dark:text-white">
+      <ManagingBanner />
       {/* Top bar */}
       <header className="sticky top-0 z-40 bg-white/90 dark:bg-dark-800/90 backdrop-blur border-b border-cream-200 dark:border-white/10">
         <div className="h-14 px-3 sm:px-5 flex items-center gap-2">
