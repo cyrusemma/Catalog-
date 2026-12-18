@@ -101,12 +101,20 @@ export function initialColor(): ColorTheme {
   return isColor(stored) ? stored : 'golden'
 }
 
+const AUTO_MODE_MIGRATION_KEY = 'catalog-mode-auto-v1'
+
+/** Default is 'system': follow the device's light/dark setting. */
 export function initialMode(): Mode {
-  if (typeof window === 'undefined') return 'light'
+  if (typeof window === 'undefined') return 'system'
   migrateLegacy()
+  // Same one-time reset as the inline script in index.html (in case it didn't run)
+  if (!localStorage.getItem(AUTO_MODE_MIGRATION_KEY)) {
+    localStorage.setItem(MODE_KEY, 'system')
+    localStorage.setItem(AUTO_MODE_MIGRATION_KEY, '1')
+  }
   const stored = localStorage.getItem(MODE_KEY)
   if (isMode(stored)) return stored
-  return 'light'
+  return 'system'
 }
 
 const SHORTCUT_KEY = 'catalog-show-dashboard-shortcut'
@@ -146,8 +154,10 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
   toggleMode: () => {
     const currentEffective = resolveEffectiveMode(get().mode)
-    const nextMode: Mode = currentEffective === 'dark' ? 'light' : 'dark'
-    get().setMode(nextMode)
+    const next: 'light' | 'dark' = currentEffective === 'dark' ? 'light' : 'dark'
+    // Toggling to what the device already uses hands control back to the device,
+    // so a quick override never sticks forever.
+    get().setMode(next === resolveEffectiveMode('system') ? 'system' : next)
   },
 }))
 

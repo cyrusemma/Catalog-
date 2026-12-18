@@ -17,7 +17,13 @@
     <script>
       (function() {
         try {
-          var mode = localStorage.getItem('catalog-mode') || 'light';
+          // Follow the device's light/dark setting by default. One-time reset of
+          // older saved choices so every device starts on automatic.
+          if (!localStorage.getItem('catalog-mode-auto-v1')) {
+            localStorage.setItem('catalog-mode', 'system');
+            localStorage.setItem('catalog-mode-auto-v1', '1');
+          }
+          var mode = localStorage.getItem('catalog-mode') || 'system';
           var color = localStorage.getItem('catalog-color') || 'golden';
           var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var root = document.documentElement;
