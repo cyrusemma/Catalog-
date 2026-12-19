@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ShoppingCart, Storefront, UserCircle, SquaresFour, MagnifyingGlass, X, Tag, ArrowRight, ArrowUpRight, List, House, Images, Heart, Package, CellSignalFull, Question, Info, ChatCircle, type Icon } from '@phosphor-icons/react'
+import { ShoppingCart, Storefront, UserCircle, SquaresFour, MagnifyingGlass, X, Tag, ArrowRight, ArrowUpRight, CaretRight, List, House, Images, Heart, Package, CellSignalFull, Question, Info, ChatCircle, type Icon } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import { useCartStore } from '../../store/cartStore'
 import { useStoreSettings } from '../../hooks/useStoreSettings'
@@ -10,7 +10,7 @@ import { useCurrencyFormatter } from '../../hooks/useCurrencyFormatter'
 import { useProducts, useCategoryTree, topLevelCategories, childCategories } from '../../hooks/useProducts'
 import { useCatalogSearch } from '../../hooks/useCatalogSearch'
 import ThemeToggle from '../ui/ThemeToggle'
-import { DATA_BUNDLES_URL } from '../../lib/externalLinks'
+import { DATA_PAGE_PATH } from '../../lib/externalLinks'
 
 import NotificationButton from '../ui/NotificationButton'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -265,11 +265,9 @@ export default function Navbar() {
                 )}
               </div>
 
-              {/* Data bundles: a separate shop, so it opens in a new tab */}
-              <a
-                href={DATA_BUNDLES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
+              {/* Data bundles: our Buy data page, which links to both data shops */}
+              <Link
+                to={DATA_PAGE_PATH}
                 onClick={closeDrawer}
                 className="flex items-center gap-3 rounded-2xl bg-dark-800 dark:bg-white/[0.07] p-3.5 text-white hover:bg-dark-700 transition-colors"
               >
@@ -278,10 +276,10 @@ export default function Navbar() {
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-semibold">Buy data bundles</span>
-                  <span className="block text-xs text-white/60">Top up your data. Opens our data shop.</span>
+                  <span className="block text-xs text-white/60">MTN, Telecel and AirtelTigo. Fast or slow lane.</span>
                 </span>
-                <ArrowUpRight size={16} className="text-white/60 flex-shrink-0" />
-              </a>
+                <CaretRight size={16} className="text-white/60 flex-shrink-0" />
+              </Link>
 
               {/* Categories */}
               {categoryTree && categoryTree.length > 0 && (

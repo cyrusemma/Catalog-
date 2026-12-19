@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { DATA_BUNDLES_URL } from '../../lib/externalLinks'
+import { DATA_PAGE_PATH } from '../../lib/externalLinks'
 import {
   Storefront,
   InstagramLogo,
@@ -155,16 +155,9 @@ export default function Footer() {
                   {label}
                 </Link>
               ))}
-              <a
-                href={DATA_BUNDLES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${linkClass} inline-flex items-center gap-1`}
-              >
-                Data bundles
-                <ArrowUpRight size={11} weight="bold" aria-hidden="true" />
-                <span className="sr-only">(opens in a new tab)</span>
-              </a>
+              <Link to={DATA_PAGE_PATH} className={linkClass}>
+                Buy data
+              </Link>
             </div>
 
             <div className="flex flex-col gap-2.5">
