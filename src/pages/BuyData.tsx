@@ -3,8 +3,7 @@ import { motion } from 'framer-motion'
 import {
   ArrowUpRight,
   CellSignalFull,
-  Lightning,
-  Hourglass,
+  SealCheck,
   Check,
 } from '@phosphor-icons/react'
 import SEOHead from '../components/layout/SEOHead'
@@ -43,11 +42,11 @@ export default function BuyData() {
             Buy data
           </h1>
           <p className="mt-2 text-[15px] text-dark-800/65 dark:text-white/60 max-w-md">
-            Bundles for MTN, Telecel and AirtelTigo. Pick a lane, top up, then come back and shop.
+            Bundles for MTN, Telecel and AirtelTigo. Pick a shop, top up, then come back and shop here.
           </p>
         </header>
 
-        {/* The two lanes */}
+        {/* The two shops */}
         <div className="grid sm:grid-cols-2 gap-3">
           <motion.a
             href={DATA_FAST_URL}
@@ -58,10 +57,10 @@ export default function BuyData() {
           >
             <span aria-hidden className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-brand-400/25 blur-3xl" />
             <span className="relative inline-flex items-center gap-1.5 self-start rounded-full bg-brand-400 text-dark-900 px-2.5 py-1 text-xs font-semibold">
-              <Lightning size={13} weight="fill" /> Fast lane
+              <SealCheck size={13} weight="fill" /> Recommended · Best price
             </span>
-            <span className="relative mt-4 font-display text-xl font-bold">Cyrus DataHub</span>
-            <span className="relative mt-0.5 text-sm text-white/60">From {cedi(cheapest)} for 1GB</span>
+            <span className="relative mt-4 font-display text-xl font-bold">Shop 1</span>
+            <span className="relative mt-0.5 text-sm text-white/60">Cyrus DataHub · from {cedi(cheapest)} for 1GB</span>
             <ul className="relative mt-4 space-y-2">
               {fastFacts.map(f => (
                 <li key={f} className="flex items-center gap-2 text-sm text-white/85">
@@ -70,7 +69,7 @@ export default function BuyData() {
               ))}
             </ul>
             <span className="relative mt-5 inline-flex items-center justify-center gap-1.5 rounded-full bg-white text-dark-900 font-semibold text-sm h-11 group-hover:bg-brand-50 transition-colors">
-              Open fast lane <ArrowUpRight size={15} weight="bold" />
+              Open Shop 1 <ArrowUpRight size={15} weight="bold" />
             </span>
             <span className="sr-only">(opens in a new tab)</span>
           </motion.a>
@@ -83,16 +82,16 @@ export default function BuyData() {
             className="group flex flex-col rounded-3xl bg-white dark:bg-dark-800 border border-dark-800/10 dark:border-white/10 p-5"
           >
             <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-dark-800/[0.06] dark:bg-white/10 text-dark-800 dark:text-white/85 px-2.5 py-1 text-xs font-semibold">
-              <Hourglass size={13} weight="fill" /> Slow lane
+              Option 2
             </span>
-            <span className="mt-4 font-display text-xl font-bold text-dark-900 dark:text-white">Our first data shop</span>
-            <span className="mt-0.5 text-sm text-dark-800/60 dark:text-white/55">On Prodigimart</span>
+            <span className="mt-4 font-display text-xl font-bold text-dark-900 dark:text-white">Shop 2</span>
+            <span className="mt-0.5 text-sm text-dark-800/60 dark:text-white/55">Our first data shop, on Prodigimart</span>
             <p className="mt-4 text-sm text-dark-800/75 dark:text-white/70">
-              Another way to buy. Delivery takes longer than the fast lane.
+              Another place to buy if you prefer it. Delivery takes longer than Shop 1.
             </p>
             <span className="mt-auto pt-5">
               <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-dark-800/15 dark:border-white/15 text-dark-900 dark:text-white font-semibold text-sm h-11 group-hover:border-dark-800/35 dark:group-hover:border-white/35 transition-colors">
-                Open slow lane <ArrowUpRight size={15} weight="bold" />
+                Open Shop 2 <ArrowUpRight size={15} weight="bold" />
               </span>
             </span>
             <span className="sr-only">(opens in a new tab)</span>
@@ -134,8 +133,8 @@ export default function BuyData() {
           <div className="rounded-3xl bg-white dark:bg-dark-800 border border-dark-800/10 dark:border-white/10 overflow-hidden">
             <div className={`grid ${hasSlow ? 'grid-cols-3' : 'grid-cols-2'} px-5 py-2.5 text-xs font-medium text-dark-800/55 dark:text-white/50 border-b border-dark-800/[0.08] dark:border-white/[0.08]`}>
               <span>Bundle</span>
-              <span className="text-right">Fast lane</span>
-              {hasSlow && <span className="text-right">Slow lane</span>}
+              <span className="text-right">Shop 1</span>
+              {hasSlow && <span className="text-right">Shop 2</span>}
             </div>
             <ul>
               {fast.map(b => {
@@ -166,7 +165,7 @@ export default function BuyData() {
             rel="noopener noreferrer"
             className="mt-5 flex items-center justify-center gap-1.5 rounded-full bg-brand-400 hover:bg-brand-500 text-white font-semibold h-12 transition-colors"
           >
-            Buy {network} data on the fast lane <ArrowUpRight size={16} weight="bold" />
+            Buy {network} data from Shop 1 <ArrowUpRight size={16} weight="bold" />
             <span className="sr-only">(opens in a new tab)</span>
           </a>
         </section>

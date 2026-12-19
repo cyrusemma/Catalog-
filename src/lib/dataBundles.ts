@@ -9,7 +9,7 @@ export type Bundle = { size: string; price: number }
 /** Date the prices below were copied from the shops. */
 export const PRICES_CHECKED = '19 Dec 2026'
 
-/** Fast lane (Cyrus DataHub), copied 19 Dec 2026. */
+/** Shop 1 (Cyrus DataHub), copied 19 Dec 2026. */
 export const FAST_PRICES: Record<Network, Bundle[]> = {
   MTN: [
     { size: '1GB', price: 4.5 },
@@ -49,8 +49,8 @@ export const FAST_PRICES: Record<Network, Bundle[]> = {
 }
 
 /**
- * Slow lane (NeedHub). Empty until its prices are added; the page then shows
- * them next to the fast lane's.
+ * Shop 2 (Prodigimart). Empty until its prices are added; the page then shows
+ * them next to Shop 1's.
  */
 export const SLOW_PRICES: Partial<Record<Network, Bundle[]>> = {}
 

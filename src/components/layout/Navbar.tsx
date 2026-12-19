@@ -276,7 +276,7 @@ export default function Navbar() {
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-semibold">Buy data bundles</span>
-                  <span className="block text-xs text-white/60">MTN, Telecel and AirtelTigo. Fast or slow lane.</span>
+                  <span className="block text-xs text-white/60">MTN, Telecel and AirtelTigo. Two shops to pick from.</span>
                 </span>
                 <CaretRight size={16} className="text-white/60 flex-shrink-0" />
               </Link>
