@@ -4,4 +4,4 @@
  */
 
 /** Data bundles shop. Moving to its own site later: update this URL then. */
-export const DATA_BUNDLES_URL = 'https://prodigimart.online/shop/cyrus-needhub'
+export const DATA_BUNDLES_URL = 'https://databundle.shop/cyrus-datahub-1796733231534'
