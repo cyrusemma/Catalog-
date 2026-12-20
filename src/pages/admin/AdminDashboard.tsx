@@ -257,7 +257,7 @@ export default function AdminDashboard() {
             Store Pending Approval
           </h1>
           <p className="text-gray-600 mb-8 max-w-md">
-            Your store application has been submitted and is currently under review. Please contact the administrator to complete your payment and activate your seller dashboard.
+            We’ve received your application and are reviewing it. Your seller dashboard opens once your store is approved. Opening a store is free, so there’s nothing to pay. Questions? Send us a message.
           </p>
           <a href={`https://wa.me/${context?.adminWhatsapp}`} target="_blank" rel="noopener noreferrer" className="bg-brand-400 text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-brand-500 transition-colors">
             Contact Administrator
