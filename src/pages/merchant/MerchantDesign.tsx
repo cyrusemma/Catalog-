@@ -14,8 +14,10 @@ import { useMerchantScope } from '../../hooks/useMerchantScope'
 import ManagingBanner from '../../components/admin/ManagingBanner'
 import StoreView from '../../storefront/StoreView'
 import PreviewFrame from '../../storefront/PreviewFrame'
+import { sampleKind, samplePictures, sampleProductRows, sampleProducts, type SampleKind } from '../../storefront/samples'
+import { GalleryField, PhotoField } from './DesignPhotos'
 import {
-  TEMPLATES, FONT_CHOICES, BODY_FONT_CHOICES, DEFAULT_OPTIONS, type DesignOptions, SECTION_INFO, SECTION_DEFAULTS, designForTemplate, ensureTemplateFonts, getTemplate, newSectionId,
+  TEMPLATES, FONT_CHOICES, BODY_FONT_CHOICES, DEFAULT_OPTIONS, NO_IMAGE, REPEATABLE, paletteFor, sectionImage, type DesignOptions, SECTION_INFO, SECTION_DEFAULTS, designForTemplate, ensureTemplateFonts, getTemplate, newSectionId,
   normalizeDesign, suggestTemplate, type Section, type SectionProps, type SectionType, type StoreDesign, type TemplateId,
 } from '../../storefront/design'
 import type { Product } from '../../types'
@@ -29,8 +31,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="block"><span className={labelCls}>{label}</span>{children}</label>
 }
 
-function SectionFields({ section, storeName, tagline, onChange }: {
-  section: Section; storeName: string; tagline: string | null; onChange: (p: SectionProps) => void
+function SectionFields({ section, storeName, tagline, heroImages, templatePhoto, samples, noHeroButton, onChange }: {
+  section: Section; storeName: string; tagline: string | null; heroImages: string[]; templatePhoto?: string; samples: SampleKind; noHeroButton?: boolean
+  onChange: (p: SectionProps) => void
 }) {
   const p = section.props
   const set = (patch: Partial<SectionProps>) => onChange({ ...p, ...patch })
@@ -38,10 +41,12 @@ function SectionFields({ section, storeName, tagline, onChange }: {
     case 'hero':
       return (
         <div className="space-y-3">
-          <Field label="Headline"><input className={field} value={p.headline || ''} placeholder={storeName} onChange={e => set({ headline: e.target.value })} /></Field>
+          <Field label="Headline"><textarea rows={2} className={field} value={p.headline || ''} placeholder={storeName} onChange={e => set({ headline: e.target.value })} /></Field>
           <Field label="Line under the headline"><input className={field} value={p.subtext ?? ''} placeholder={tagline || 'What you sell, in one line'} onChange={e => set({ subtext: e.target.value })} /></Field>
-          <Field label="Button text (leave empty for no button)"><input className={field} value={p.buttonLabel || ''} onChange={e => set({ buttonLabel: e.target.value })} /></Field>
-          <p className="text-xs text-dark-800/55 dark:text-white/50">The photo is the first image in your store settings.</p>
+          {!noHeroButton && <Field label="Button text (leave empty for no button)"><input className={field} value={p.buttonLabel || ''} onChange={e => set({ buttonLabel: e.target.value })} /></Field>}
+          <PhotoField label="Main photo" hint="A tall, clear picture works best." samples={samples}
+            shown={sectionImage(p.image, heroImages[0] || templatePhoto)}
+            onChange={image => set({ image })} onRemove={() => set({ image: NO_IMAGE })} />
         </div>
       )
     case 'notice':
@@ -61,6 +66,9 @@ function SectionFields({ section, storeName, tagline, onChange }: {
             <input type="checkbox" checked={!!p.showSearch} onChange={e => set({ showSearch: e.target.checked })} className="accent-brand-400 w-4 h-4" />
             Show a search box
           </label>
+          <a href="/admin/products" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-500 dark:text-brand-400">
+            Change product names, prices and pictures <ArrowSquareOut size={14} />
+          </a>
         </div>
       )
     case 'about':
@@ -68,7 +76,24 @@ function SectionFields({ section, storeName, tagline, onChange }: {
         <div className="space-y-3">
           <Field label="Title"><input className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
           <Field label="Your story"><textarea className={`${field} min-h-[110px]`} value={p.text || ''} onChange={e => set({ text: e.target.value })} /></Field>
-          <p className="text-xs text-dark-800/55 dark:text-white/50">Uses the second image in your store settings, if you have one.</p>
+          <PhotoField label="Photo" samples={samples} shown={sectionImage(p.image, heroImages[1])}
+            onChange={image => set({ image })} onRemove={() => set({ image: NO_IMAGE })} />
+        </div>
+      )
+    case 'banner':
+      return (
+        <div className="space-y-3">
+          <PhotoField label="Picture" samples={samples} shown={sectionImage(p.image)} onChange={image => set({ image })} onRemove={() => set({ image: undefined })} />
+          <Field label="Title"><textarea rows={2} className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
+          <Field label="Text"><input className={field} value={p.text || ''} onChange={e => set({ text: e.target.value })} /></Field>
+          <Field label="Button text (leave empty for no button)"><input className={field} value={p.buttonLabel || ''} onChange={e => set({ buttonLabel: e.target.value })} /></Field>
+        </div>
+      )
+    case 'gallery':
+      return (
+        <div className="space-y-3">
+          <Field label="Title"><input className={field} value={p.title || ''} onChange={e => set({ title: e.target.value })} /></Field>
+          <GalleryField images={p.images || []} samples={samples} onChange={images => set({ images })} />
         </div>
       )
     case 'hours':
@@ -156,6 +181,19 @@ export default function MerchantDesign() {
     enabled: !!store?.id,
   })
 
+  const { data: productCount } = useQuery<number>({
+    queryKey: ['design-product-count', store?.id],
+    queryFn: async () => {
+      const { count, error } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('store_id', store!.id)
+      if (error) throw error
+      return count ?? 0
+    },
+    enabled: !!store?.id,
+  })
+
+  const [info, setInfo] = useState<{ name: string; tagline: string; logo_url: string } | null>(null)
+  const [savedInfo, setSavedInfo] = useState('')
+  const [addingSamples, setAddingSamples] = useState(false)
   const [draft, setDraft] = useState<StoreDesign | null>(null)
   const [savedJson, setSavedJson] = useState('')
   const [sectionsTouched, setSectionsTouched] = useState(false)
@@ -175,12 +213,16 @@ export default function MerchantDesign() {
     setDraft(initial)
     setIsNew(!saved)
     setSavedJson(saved ? JSON.stringify(saved) : '')
+    const details = { name: store.name || '', tagline: store.tagline || '', logo_url: store.logo_url || '' }
+    setInfo(details)
+    setSavedInfo(JSON.stringify(details))
   }, [store, draft])
 
   // Load every template's fonts so the picker shows each one's real type
   useEffect(() => { TEMPLATES.forEach(ensureTemplateFonts) }, [])
 
-  const dirty = !!draft && JSON.stringify(draft) !== savedJson
+  const infoDirty = !!info && JSON.stringify(info) !== savedInfo
+  const dirty = (!!draft && JSON.stringify(draft) !== savedJson) || infoDirty
 
   useEffect(() => {
     if (!dirty) return
@@ -197,7 +239,7 @@ export default function MerchantDesign() {
 
   if (scope.adminWithoutStore) return <Navigate to="/admin/approvals" replace />
 
-  if (isLoading || !draft || !store) {
+  if (isLoading || !draft || !store || !info) {
     return (
       <div className="min-h-dvh flex items-center justify-center bg-cream-50 dark:bg-dark-900">
         <CircleNotch size={28} className="animate-spin text-brand-400" />
@@ -228,13 +270,16 @@ export default function MerchantDesign() {
 
   const addSection = (type: SectionType) => {
     const sec: Section = { id: newSectionId(type), type, props: SECTION_DEFAULTS[type]() }
+    if (type === 'banner') sec.props.image = samplePictures(sampleKind(draft.template))[0]
     updateSections(list => [...list, sec])
     setOpen(sec.id)
   }
 
   const save = async () => {
+    if (!info.name.trim()) { toast.error('Give your shop a name first.'); return }
     setSaving(true)
-    const { error } = await supabase.from('stores').update({ design: draft }).eq('id', store.id)
+    const details = infoDirty ? { name: info.name.trim(), tagline: info.tagline.trim() || null, logo_url: info.logo_url || null } : {}
+    const { error } = await supabase.from('stores').update({ design: draft, ...details }).eq('id', store.id)
     setSaving(false)
     if (error) {
       const missingColumn = /design/i.test(error.message) && /column|schema/i.test(error.message)
@@ -244,17 +289,43 @@ export default function MerchantDesign() {
       return
     }
     setSavedJson(JSON.stringify(draft))
+    setSavedInfo(JSON.stringify(info))
     setIsNew(false)
     qc.invalidateQueries({ queryKey: ['store', store.slug] })
     toast.success('Design saved. Your shop is updated.')
   }
 
+  const addSamples = async () => {
+    setAddingSamples(true)
+    const { error } = await supabase.from('products').insert(sampleProductRows(draft.template, store.id))
+    setAddingSamples(false)
+    if (error) { toast.error(`Couldn’t add the samples: ${error.message}`); return }
+    qc.invalidateQueries({ queryKey: ['design-product-count', store.id] })
+    qc.invalidateQueries({ queryKey: ['admin-products'] })
+    toast.success('Sample products added as hidden drafts. Put in your own names, prices and pictures, then publish them.', { duration: 10000 })
+  }
+
+  /** Tapping something in the preview opens its controls. */
+  const editFromPreview = (e: React.MouseEvent) => {
+    const el = e.target as Element
+    if (el.closest('button, a, input, select, summary')) return
+    const id = el.closest('[data-section-id]')?.getAttribute('data-section-id')
+    if (!id) return
+    setOpen(id)
+    setMobileTab('edit')
+    setTimeout(() => document.getElementById(`edit-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
+
+  const samples = sampleKind(draft.template)
+  const showingSamples = !!products && products.length === 0
+  const previewProducts = showingSamples ? sampleProducts(draft.template) : products
+
   const previewStore = {
-    name: store.name,
+    name: info.name || store.name,
     slug: store.slug,
-    logo_url: store.logo_url,
+    logo_url: info.logo_url || null,
     hero_images: store.hero_images || [],
-    tagline: store.tagline,
+    tagline: info.tagline || null,
     whatsapp_number: store.whatsapp_number,
     social_instagram: store.social_instagram,
     social_tiktok: store.social_tiktok,
@@ -264,6 +335,7 @@ export default function MerchantDesign() {
     minimum_order_amount: store.minimum_order_amount,
   }
 
+  const bgValue = options.background || paletteFor(draft, previewMode).bg
   const accentValue = draft.accent || (previewMode === 'dark' ? template.dark.accent : template.light.accent)
 
   return (
@@ -307,8 +379,36 @@ export default function MerchantDesign() {
 
       <div className="lg:flex">
         {/* ── Controls ─────────────────────────────────────────────────── */}
-        <div className={`${mobileTab === 'edit' ? 'block' : 'hidden'} lg:block lg:w-[440px] lg:flex-shrink-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:border-r border-cream-200 dark:border-white/10`}>
+        <div className={`${mobileTab === 'edit' ? 'block' : 'hidden'} lg:block relative lg:w-[440px] lg:flex-shrink-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:border-r border-cream-200 dark:border-white/10`}>
           <div className="p-4 sm:p-5 space-y-8 pb-28">
+            {/* Shop details */}
+            <section className="space-y-3">
+              <h2 className="font-semibold">Your shop</h2>
+              <PhotoField label="Logo" round shown={info.logo_url} onChange={logo_url => setInfo({ ...info, logo_url })} onRemove={() => setInfo({ ...info, logo_url: '' })} />
+              <Field label="Shop name"><input className={field} value={info.name} onChange={e => setInfo({ ...info, name: e.target.value })} /></Field>
+              <Field label="One line about your shop"><input className={field} value={info.tagline} placeholder="What you sell, in one line" onChange={e => setInfo({ ...info, tagline: e.target.value })} /></Field>
+            </section>
+
+            {showingSamples && (
+              <section className="rounded-2xl bg-cream-100 dark:bg-white/5 p-4">
+                <h2 className="font-semibold">The products you see are samples</h2>
+                <p className="mt-1 text-sm text-dark-800/70 dark:text-white/65">
+                  Customers won’t see them.{' '}
+                  {productCount === 0
+                    ? 'Add them to your shop as hidden drafts, then change each name, price and picture to yours.'
+                    : 'Your own products show here once you publish them.'}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {productCount === 0 && (
+                    <button type="button" onClick={addSamples} disabled={addingSamples} className="h-10 px-3.5 rounded-xl bg-dark-800 text-white dark:bg-white dark:text-dark-800 text-sm font-semibold disabled:opacity-50">
+                      {addingSamples ? 'Adding…' : 'Add these as drafts'}
+                    </button>
+                  )}
+                  <a href="/admin/products" target="_blank" rel="noopener noreferrer" className="h-10 px-3 rounded-xl border border-dark-800/20 dark:border-white/20 text-sm font-medium inline-flex items-center gap-1.5">Open products <ArrowSquareOut size={15} /></a>
+                </div>
+              </section>
+            )}
+
             {/* Template */}
             <section>
               <h2 className="font-semibold mb-1">Template</h2>
@@ -384,6 +484,21 @@ export default function MerchantDesign() {
               </div>
             </section>
 
+            {/* Background and corners */}
+            <section>
+              <h2 className="font-semibold mb-1">Background</h2>
+              <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">{template.family === 'glass' ? 'Colours the glass panel.' : 'The page colour.'} Text turns dark or light to stay readable.</p>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setOption({ background: '' })}
+                  className={`h-9 px-3 rounded-full border text-sm font-medium ${!options.background ? 'border-dark-800 dark:border-white' : 'border-cream-200 dark:border-white/15'}`}>Template’s own</button>
+                <label className={`relative h-9 pl-1.5 pr-3 rounded-full border text-sm font-medium inline-flex items-center gap-2 cursor-pointer ${options.background ? 'border-dark-800 dark:border-white' : 'border-cream-200 dark:border-white/15'}`}>
+                  <span className="w-6 h-6 rounded-full border border-black/10" style={{ background: bgValue }} /> Pick a colour
+                  <input type="color" value={bgValue} onChange={e => setOption({ background: e.target.value })} className="absolute inset-0 opacity-0 cursor-pointer" aria-label="Background colour" />
+                </label>
+              </div>
+              <div className="mt-4"><Slider label="Rounded corners" value={options.radius ?? template.radius} max={36} unit=" px" onChange={radius => setOption({ radius })} /></div>
+            </section>
+
             {/* Fonts */}
             <section>
               <h2 className="font-semibold mb-3">Fonts</h2>
@@ -420,31 +535,31 @@ export default function MerchantDesign() {
             {/* Sections */}
             <section>
               <h2 className="font-semibold mb-1">Sections</h2>
-              <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">Top to bottom, the order they appear on your page.</p>
+              <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">Top to bottom, the order they appear on your page. You can also tap any part of the preview to edit it.</p>
               <ul className="space-y-2">
                 {draft.sections.map((sec, i) => {
-                  const info = SECTION_INFO[sec.type]
+                  const meta = SECTION_INFO[sec.type]
                   const expanded = open === sec.id
                   const required = sec.type === 'catalog'
                   return (
-                    <li key={sec.id} className={`rounded-2xl border bg-white dark:bg-dark-800 ${sec.hidden ? 'border-dashed border-cream-200 dark:border-white/10 opacity-70' : 'border-cream-200 dark:border-white/10'}`}>
+                    <li key={sec.id} id={`edit-${sec.id}`} className={`scroll-mt-28 rounded-2xl border bg-white dark:bg-dark-800 ${sec.hidden ? 'border-dashed border-cream-200 dark:border-white/10 opacity-70' : 'border-cream-200 dark:border-white/10'}`}>
                       <div className="flex items-center gap-1 p-2">
                         <div className="flex flex-col">
-                          <button type="button" aria-label={`Move ${info.label} up`} disabled={i === 0} onClick={() => move(i, -1)} className="w-8 h-6 flex items-center justify-center rounded-md disabled:opacity-25 hover:bg-cream-100 dark:hover:bg-white/5"><ArrowUp size={14} weight="bold" /></button>
-                          <button type="button" aria-label={`Move ${info.label} down`} disabled={i === draft.sections.length - 1} onClick={() => move(i, 1)} className="w-8 h-6 flex items-center justify-center rounded-md disabled:opacity-25 hover:bg-cream-100 dark:hover:bg-white/5"><ArrowDown size={14} weight="bold" /></button>
+                          <button type="button" aria-label={`Move ${meta.label} up`} disabled={i === 0} onClick={() => move(i, -1)} className="w-8 h-6 flex items-center justify-center rounded-md disabled:opacity-25 hover:bg-cream-100 dark:hover:bg-white/5"><ArrowUp size={14} weight="bold" /></button>
+                          <button type="button" aria-label={`Move ${meta.label} down`} disabled={i === draft.sections.length - 1} onClick={() => move(i, 1)} className="w-8 h-6 flex items-center justify-center rounded-md disabled:opacity-25 hover:bg-cream-100 dark:hover:bg-white/5"><ArrowDown size={14} weight="bold" /></button>
                         </div>
                         <button type="button" onClick={() => setOpen(expanded ? null : sec.id)} aria-expanded={expanded} className="flex-1 min-w-0 text-left px-1.5 py-1">
-                          <span className="block text-sm font-semibold truncate">{info.label}</span>
-                          <span className="block text-xs text-dark-800/55 dark:text-white/50 truncate">{sec.hidden ? 'Hidden' : info.hint}</span>
+                          <span className="block text-sm font-semibold truncate">{meta.label}</span>
+                          <span className="block text-xs text-dark-800/55 dark:text-white/50 truncate">{sec.hidden ? 'Hidden' : meta.hint}</span>
                         </button>
                         {!required && (
-                          <button type="button" aria-label={sec.hidden ? `Show ${info.label}` : `Hide ${info.label}`}
+                          <button type="button" aria-label={sec.hidden ? `Show ${meta.label}` : `Hide ${meta.label}`}
                             onClick={() => updateSections(list => list.map(x => (x.id === sec.id ? { ...x, hidden: !x.hidden } : x)))}
                             className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-cream-100 dark:hover:bg-white/5 text-dark-800/60 dark:text-white/60">
                             {sec.hidden ? <EyeSlash size={17} /> : <Eye size={17} />}
                           </button>
                         )}
-                        <button type="button" aria-label={expanded ? 'Close' : `Edit ${info.label}`} onClick={() => setOpen(expanded ? null : sec.id)}
+                        <button type="button" aria-label={expanded ? 'Close' : `Edit ${meta.label}`} onClick={() => setOpen(expanded ? null : sec.id)}
                           className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-cream-100 dark:hover:bg-white/5">
                           <CaretDown size={16} weight="bold" className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
                         </button>
@@ -453,8 +568,12 @@ export default function MerchantDesign() {
                         <div className="px-3 pb-3 pt-1 border-t border-cream-100 dark:border-white/5 space-y-3">
                           <SectionFields
                             section={sec}
-                            storeName={store.name}
-                            tagline={store.tagline}
+                            storeName={info.name || store.name}
+                            tagline={info.tagline || null}
+                            heroImages={store.hero_images || []}
+                            templatePhoto={template.photo || (template.family === 'glass' ? template.scene : undefined)}
+                            samples={samples}
+                            noHeroButton={template.family === 'glass' || template.family === 'bold'}
                             onChange={props => updateSections(list => list.map(x => (x.id === sec.id ? { ...x, props } : x)))}
                           />
                           {!required && (
@@ -470,11 +589,10 @@ export default function MerchantDesign() {
                 })}
               </ul>
 
-              {(Object.keys(SECTION_INFO) as SectionType[]).some(tp => !presentTypes.has(tp)) && (
-                <div className="mt-4">
+                              <div className="mt-4">
                   <p className={labelCls}>Add a section</p>
                   <div className="flex flex-wrap gap-2">
-                    {(Object.keys(SECTION_INFO) as SectionType[]).filter(tp => !presentTypes.has(tp)).map(tp => (
+                    {(Object.keys(SECTION_INFO) as SectionType[]).filter(tp => REPEATABLE.has(tp) || !presentTypes.has(tp)).map(tp => (
                       <button key={tp} type="button" onClick={() => addSection(tp)}
                         className="h-9 px-3 rounded-full border border-cream-200 dark:border-white/15 text-sm inline-flex items-center gap-1.5 hover:border-dark-800/40 dark:hover:border-white/40">
                         <Plus size={13} weight="bold" /> {SECTION_INFO[tp].label}
@@ -482,13 +600,12 @@ export default function MerchantDesign() {
                     ))}
                   </div>
                 </div>
-              )}
             </section>
 
             <div className="flex gap-2.5 rounded-2xl bg-cream-100 dark:bg-white/5 p-4 text-sm text-dark-800/70 dark:text-white/65">
               <Info size={18} className="flex-shrink-0 mt-0.5" />
               <p>
-                Your logo, photos, WhatsApp number, opening hours and delivery fee come from{' '}
+                Your WhatsApp number, social links, opening hours and delivery fee come from{' '}
                 <Link to="/admin/settings" className="font-semibold underline underline-offset-2">store settings</Link>.
               </p>
             </div>
@@ -519,7 +636,10 @@ export default function MerchantDesign() {
               device === 'phone' ? 'max-w-[400px] rounded-[2.25rem] border-[6px] border-dark-800 dark:border-dark-700' : 'max-w-[1100px] rounded-xl border border-cream-200 dark:border-white/10'
             }`}>
               <PreviewFrame title="Shop preview" className="w-full h-full block border-0">
-                <StoreView design={draft} store={previewStore} products={products} preview forceMode={previewMode} />
+                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events */}
+                <div onClick={editFromPreview} className="[&_[data-section-id]]:cursor-pointer">
+                  <StoreView design={draft} store={previewStore} products={previewProducts} preview forceMode={previewMode} />
+                </div>
               </PreviewFrame>
             </div>
           </div>
