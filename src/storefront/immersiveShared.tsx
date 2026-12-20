@@ -31,7 +31,7 @@ function vars(t: Template, design: StoreDesign, mode: 'light' | 'dark') {
   return [
     `--sf-bg:${p.bg}`, `--sf-surface:${p.surface}`, `--sf-text:${p.text}`, `--sf-muted:${p.muted}`, `--sf-border:${p.border}`,
     `--sf-accent:${accent}`, `--sf-accent-ink:${accentInk(accent)}`,
-    `--g-accent-text:color-mix(in srgb, ${accent} ${darkSheet ? '55%, white' : '82%, black'})`,
+    `--g-accent-text:${t.family === 'bold' ? p.text : `color-mix(in srgb, ${accent} ${darkSheet ? '55%, white' : '82%, black'})`}`,
     `--g-sheet:${rgb(p.bg)}`, `--g-sheet-a:${sheetAlpha.toFixed(2)}`,
     `--g-card-line:${darkSheet ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.85)'}`,
     `--g-blur:${o.glass ? o.blur : 0}px`,
@@ -227,7 +227,7 @@ export function GlassHeader({ store, preview, count, onMenu }: HeaderProps) {
         <StoreMark store={store} />
         <span className="truncate text-[15px] font-semibold" style={{ fontFamily: 'var(--sf-display)' }}>{store.name}</span>
       </div>
-      <Go to={`/s/${store.slug}/cart`} preview={preview} aria-label={count ? `Cart, ${count} items` : 'Cart'} className={round}>
+      <Go to={`/s/${store.slug}/cart`} preview={preview} aria-label={count ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : 'Cart'} className={round}>
         <Handbag size={20} /><CartBadge count={count} />
       </Go>
     </header>
@@ -245,7 +245,7 @@ export function FlatHeader({ t, store, preview, count, onMenu, overlay }: Header
         {bold && <span className="bg-[#0f0f0f] text-white px-3 h-9 flex items-center min-w-0 uppercase text-sm" style={nameStyle}><span className="truncate">{store.name}</span></span>}
         <button type="button" onClick={onMenu} aria-label="Open menu" className={`${btn} ${bold ? 'ml-auto bg-white' : '-ml-2'}`}><List size={21} /></button>
         {!bold && <span className={`truncate uppercase text-lg ${t.family === 'editorial' ? 'tracking-[0.12em]' : 'tracking-[0.04em]'}`} style={nameStyle}>{store.name}</span>}
-        <Go to={`/s/${store.slug}/cart`} preview={preview} aria-label={count ? `Cart, ${count} items` : 'Cart'} className={`${btn} ${bold ? 'bg-[#FF6B9D]' : '-mr-2'}`}>
+        <Go to={`/s/${store.slug}/cart`} preview={preview} aria-label={count ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : 'Cart'} className={`${btn} ${bold ? 'bg-[#FF6B9D]' : '-mr-2'}`}>
           <Handbag size={21} /><CartBadge count={count} />
         </Go>
       </div>

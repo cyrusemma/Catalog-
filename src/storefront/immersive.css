@@ -47,3 +47,6 @@
   .g-pulse::before, .g-blob { animation: none; }
   .g-press:active, .b-press:active { transform: none; }
 }
+
+/* Glass-style shops have a Home tab that returns to the top, so the site button would only cover it. */
+body:has(.g-scope) button[aria-label="Scroll to top"] { display: none; }

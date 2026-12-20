@@ -52,7 +52,8 @@ export default function ImmersiveProduct({ design }: { design: StoreDesign }) {
   const sc = useStoreContext()
   const { t, scope, css } = useImmersiveScope(design)
   const { data: product, isLoading } = useProduct(id!, false)
-  const formatPrice = useCurrencyFormatter()
+  const money = useCurrencyFormatter()
+  const formatPrice = (n: number) => money(n).replace(/\.00$/, '')
   const reduce = useReducedMotion()
   const { session } = useCustomerSession()
   const openSignIn = useSignInStore(s => s.openModal)
@@ -128,7 +129,7 @@ export default function ImmersiveProduct({ design }: { design: StoreDesign }) {
     )
   }
 
-  const ctx: Ctx = { t, store, products: others || [], loading: false, preview: false, formatPrice, price: p => formatPrice(effectivePrice(p)).replace(/\.00$/, '') }
+  const ctx: Ctx = { t, store, products: others || [], loading: false, preview: false, formatPrice, price: p => formatPrice(effectivePrice(p)) }
   const images = [...new Set([...(product.images || []), ...(product.variants || []).map(v => v.image_url).filter((u): u is string => !!u)])]
   const flash = activeFlashSalePrice(product)
   const price = variant ? variant.price : flash ?? product.selling_price
@@ -192,7 +193,7 @@ export default function ImmersiveProduct({ design }: { design: StoreDesign }) {
         <div className="pt-5 md:pt-0 md:sticky md:top-6">
           <motion.div
             initial={reduce ? false : { scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 26 }}
-            className={`mx-auto overflow-hidden ${glass ? 'w-[78%] md:w-full shadow-[0_24px_60px_rgb(0_0_0/0.28)]' : bold ? 'b-box mx-4 md:mx-0' : 'w-full'}`}
+            className={`mx-auto overflow-hidden ${glass ? 'w-[78%] md:w-full shadow-[0_24px_60px_rgb(0_0_0/0.28)]' : bold ? 'b-box w-[calc(100%-2rem)] md:w-full' : 'w-full'}`}
             style={{ borderRadius: glass ? 32 : 0 }}
           >
             <div
