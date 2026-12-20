@@ -245,7 +245,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="min-w-0">
             <span className="block font-bold text-gray-900 truncate max-w-[140px] leading-tight">{storeName}</span>
             <span className={`block text-[11px] font-medium leading-tight ${isAdmin ? 'text-gray-500' : 'text-emerald-700'}`}>
-              {isAdmin ? 'Platform admin' : managed ? 'Client store' : 'Your store'}
+              {isAdmin ? 'Platform admin' : managed && !managed.own ? 'Client store' : 'Your store'}
             </span>
           </div>
         </div>
@@ -333,7 +333,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           rel="noopener noreferrer"
           className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-all"
         >
-          <ExternalLink size={17} /> {storeSlug ? (managed ? 'View their store' : 'View your store') : 'View marketplace'}
+          <ExternalLink size={17} /> {storeSlug ? (managed && !managed.own ? 'View their store' : 'View your store') : 'View marketplace'}
         </a>
         <button
           type="button"

@@ -14,6 +14,7 @@ import {
   Plus,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
+import { useManagedStore } from '../../store/managedStoreStore'
 
 // ─── Sections & routing ──────────────────────────────────────────────────────
 
@@ -79,6 +80,8 @@ interface WorkspaceProps {
  *   ink    – Platform admin (/admin)
  */
 export function WorkspaceSwitcher({ store, isAdmin, onNavigate }: WorkspaceProps) {
+  // Leave any client's shop an admin was running, so each link opens what it names.
+  const open = () => { useManagedStore.getState().stop(); onNavigate?.() }
   const pending = store?.approval_status && store.approval_status !== 'approved'
 
   return (
@@ -99,10 +102,11 @@ export function WorkspaceSwitcher({ store, isAdmin, onNavigate }: WorkspaceProps
 
         {/* Merchant store */}
         {store ? (
+          <div className="flex items-center">
           <Link
             to="/merchant"
-            onClick={onNavigate}
-            className="flex items-center gap-3 px-3 py-2.5 hover:bg-emerald-500/[0.06] transition-colors group"
+            onClick={open}
+            className="flex-1 min-w-0 flex items-center gap-3 pl-3 pr-1 py-2.5 hover:bg-emerald-500/[0.06] transition-colors"
           >
             <span className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
               <Storefront size={18} weight="fill" />
@@ -113,8 +117,12 @@ export function WorkspaceSwitcher({ store, isAdmin, onNavigate }: WorkspaceProps
                 {pending ? 'Awaiting approval · manage your store' : 'Your store · products and orders'}
               </span>
             </span>
-            <ArrowUpRight size={16} weight="bold" className="text-emerald-600 dark:text-emerald-400 opacity-60 group-hover:opacity-100 flex-shrink-0" />
           </Link>
+          <Link to={`/s/${store.slug}`} onClick={onNavigate} aria-label={`View ${store.name} as customers see it`}
+            className="flex-shrink-0 h-9 mr-2 px-3 rounded-xl inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors">
+            View shop <ArrowUpRight size={13} weight="bold" />
+          </Link>
+          </div>
         ) : !isAdmin ? (
           <Link
             to={tabPath('store')}
@@ -136,7 +144,7 @@ export function WorkspaceSwitcher({ store, isAdmin, onNavigate }: WorkspaceProps
         {isAdmin && (
           <Link
             to="/admin"
-            onClick={onNavigate}
+            onClick={open}
             className="flex items-center gap-3 px-3 py-2.5 hover:bg-dark-800/[0.05] dark:hover:bg-white/5 transition-colors group"
           >
             <span className="w-9 h-9 rounded-xl bg-dark-800 dark:bg-white text-white dark:text-dark-800 flex items-center justify-center flex-shrink-0">

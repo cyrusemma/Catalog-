@@ -16,6 +16,7 @@ import NotificationButton from '../ui/NotificationButton'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '../../lib/supabase'
 import { effectivePrice, plainText } from '../../lib/utils'
+import { useManagedStore } from '../../store/managedStoreStore'
 import { useThemeStore } from '../../store/themeStore'
 
 export default function Navbar() {
@@ -716,6 +717,7 @@ export default function Navbar() {
             {showDashboardLink && showDashboardShortcut && (
               <Link
                 to={isPlatformAdmin ? '/admin' : '/merchant'}
+                onClick={() => useManagedStore.getState().stop()}
                 aria-label={isPlatformAdmin ? 'Platform admin' : 'Your store dashboard'}
                 className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-brand-400/10 transition-colors text-brand-500 dark:text-brand-400"
                 title={isPlatformAdmin ? 'Platform admin' : 'Your store dashboard'}

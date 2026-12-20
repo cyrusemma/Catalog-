@@ -83,8 +83,10 @@ export default function AdminApprovals() {
   const startManaging = useManagedStore(st => st.start)
 
   /** Run a client's store: every admin and merchant screen switches to it. */
-  const manageStore = (store: { id: string; name: string; slug: string }) => {
-    startManaging({ id: store.id, name: store.name, slug: store.slug })
+  const manageStore = async (store: { id: string; name: string; slug: string; owner_id?: string | null }) => {
+    const { data } = await supabase.auth.getSession()
+    const own = !!store.owner_id && store.owner_id === data.session?.user.id
+    startManaging({ id: store.id, name: store.name, slug: store.slug, own })
     qc.invalidateQueries()
     navigate('/merchant')
   }
@@ -546,7 +548,7 @@ export default function AdminApprovals() {
                 <div key={store.id} className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-5 hover:bg-gray-50/50 transition-colors animate-fade-in">
                   <div className="flex-1">
                     <p className="text-gray-900 text-base font-bold flex items-center gap-2 flex-wrap">
-                      {store.name} 
+                      <a href={`/s/${store.slug}`} target="_blank" rel="noopener noreferrer" title="Open the shop customers see" className="hover:underline underline-offset-2">{store.name}</a>
                       <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">
                         {store.business_category || 'No Category'}
                       </span>

@@ -10,6 +10,8 @@ export interface ManagedStore {
   id: string
   name: string
   slug: string
+  /** True when it's the admin's own shop rather than a client's. */
+  own?: boolean
 }
 
 interface ManagedStoreState {

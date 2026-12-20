@@ -27,6 +27,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useCustomerSession } from '../hooks/useCustomerSession'
 import { useNotificationPreferences } from '../hooks/useNotificationPreferences'
+import { useManagedStore } from '../store/managedStoreStore'
 import { useRecentStore } from '../store/recentStore'
 import { useWishlistStore } from '../store/wishlistStore'
 import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
@@ -906,7 +907,7 @@ export default function Account() {
                         Products, orders and settings for your store live in your store dashboard, separate from your shopping account.
                       </p>
                       <div className="flex flex-wrap gap-3 pt-2">
-                        <Link to="/merchant" className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition-colors">
+                        <Link to="/merchant" onClick={() => useManagedStore.getState().stop()} className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition-colors">
                           Open store dashboard
                         </Link>
                         <a href={`/s/${store.slug}`} target="_blank" rel="noreferrer" className="bg-cream-100 dark:bg-dark-700 text-dark-800 dark:text-white hover:bg-cream-200 dark:hover:bg-dark-600 text-xs font-semibold px-4 py-2.5 rounded-xl border border-cream-200 dark:border-white/10 transition-all flex items-center gap-1.5">
@@ -1054,6 +1055,7 @@ function StoreCreationWizard({ onCancel, onSuccess }: { onCancel: () => void; on
         <div className="flex flex-col sm:flex-row gap-2 justify-center pt-2">
           <Link
             to="/merchant"
+            onClick={() => useManagedStore.getState().stop()}
             className="bg-brand-400 hover:bg-brand-500 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors shadow-sm"
           >
             Open store dashboard
