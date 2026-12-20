@@ -1,6 +1,6 @@
 /**
- * "Design your shop": pick one of six templates, set a colour, and arrange the
- * page's sections, with a live phone preview. Saves to stores.design.
+ * "Design your shop": pick a template, set colours, fonts and glass effects, and
+ * arrange the page's sections, with a live phone preview. Saves to stores.design.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
@@ -12,10 +12,10 @@ import {
 import { supabase } from '../../lib/supabase'
 import { useMerchantScope } from '../../hooks/useMerchantScope'
 import ManagingBanner from '../../components/admin/ManagingBanner'
-import StorePage from '../../storefront/StorePage'
+import StoreView from '../../storefront/StoreView'
 import PreviewFrame from '../../storefront/PreviewFrame'
 import {
-  TEMPLATES, SECTION_INFO, SECTION_DEFAULTS, designForTemplate, ensureTemplateFonts, getTemplate, newSectionId,
+  TEMPLATES, FONT_CHOICES, BODY_FONT_CHOICES, DEFAULT_OPTIONS, type DesignOptions, SECTION_INFO, SECTION_DEFAULTS, designForTemplate, ensureTemplateFonts, getTemplate, newSectionId,
   normalizeDesign, suggestTemplate, type Section, type SectionProps, type SectionType, type StoreDesign, type TemplateId,
 } from '../../storefront/design'
 import type { Product } from '../../types'
@@ -110,6 +110,28 @@ function SectionFields({ section, storeName, tagline, onChange }: {
   }
 }
 
+function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-3 min-h-[44px] cursor-pointer">
+      <span className="flex-1">
+        <span className="block text-sm font-medium">{label}</span>
+        {hint && <span className="block text-xs text-dark-800/55 dark:text-white/50">{hint}</span>}
+      </span>
+      <input type="checkbox" role="switch" checked={checked} onChange={e => onChange(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden="true" className="relative w-11 h-6 rounded-full bg-cream-300 dark:bg-white/20 transition-colors peer-checked:bg-brand-400 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-brand-400 after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+    </label>
+  )
+}
+
+function Slider({ label, value, max, unit, disabled, onChange }: { label: string; value: number; max: number; unit: string; disabled?: boolean; onChange: (v: number) => void }) {
+  return (
+    <label className={`block py-1.5 ${disabled ? 'opacity-40' : ''}`}>
+      <span className="flex justify-between text-sm font-medium"><span>{label}</span><span className="text-dark-800/55 dark:text-white/50">{value}{unit}</span></span>
+      <input type="range" min={0} max={max} value={value} disabled={disabled} onChange={e => onChange(Number(e.target.value))} className="w-full h-8 accent-brand-400" />
+    </label>
+  )
+}
+
 export default function MerchantDesign() {
   const scope = useMerchantScope()
   const qc = useQueryClient()
@@ -143,6 +165,7 @@ export default function MerchantDesign() {
   const [mobileTab, setMobileTab] = useState<'edit' | 'preview'>('edit')
   const [saving, setSaving] = useState(false)
   const [isNew, setIsNew] = useState(false)
+  const [pickedGroup, setPickedGroup] = useState<'glass' | 'classic' | null>(null)
 
   // Start from the saved design, or a template suggested by the business type
   useEffect(() => {
@@ -167,6 +190,9 @@ export default function MerchantDesign() {
   }, [dirty])
 
   const template = getTemplate(draft?.template)
+  const group = pickedGroup ?? (template.family === 'glass' ? 'glass' : 'classic')
+  const options = draft?.options ?? DEFAULT_OPTIONS
+  const setOption = (patch: Partial<DesignOptions>) => setDraft(d => d && { ...d, options: { ...(d.options ?? DEFAULT_OPTIONS), ...patch } })
   const presentTypes = useMemo(() => new Set(draft?.sections.map(s => s.type)), [draft])
 
   if (scope.adminWithoutStore) return <Navigate to="/admin/approvals" replace />
@@ -287,8 +313,16 @@ export default function MerchantDesign() {
             <section>
               <h2 className="font-semibold mb-1">Template</h2>
               <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">The overall look. You can switch any time; your text stays.</p>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-cream-100 dark:bg-white/5 p-1 mb-3" role="tablist" aria-label="Template style">
+                {(['glass', 'classic'] as const).map(g => (
+                  <button key={g} type="button" role="tab" aria-selected={group === g} onClick={() => setPickedGroup(g)}
+                    className={`h-9 rounded-lg text-sm font-semibold ${group === g ? 'bg-white dark:bg-dark-700 shadow-sm' : 'text-dark-800/60 dark:text-white/60'}`}>
+                    {g === 'glass' ? 'Liquid glass' : 'Classic styles'}
+                  </button>
+                ))}
+              </div>
               <div className="grid grid-cols-2 gap-2.5">
-                {TEMPLATES.map(t => {
+                {TEMPLATES.filter(t => (t.family === 'glass') === (group === 'glass')).map(t => {
                   const selected = draft.template === t.id
                   return (
                     <button
@@ -298,14 +332,18 @@ export default function MerchantDesign() {
                       aria-pressed={selected}
                       className={`text-left rounded-2xl border-2 overflow-hidden transition-colors ${selected ? 'border-brand-400' : 'border-transparent hover:border-cream-200 dark:hover:border-white/15'}`}
                     >
-                      <div className="h-20 px-3 py-2.5 flex flex-col justify-between" style={{ background: t.light.bg, color: t.light.text }}>
-                        <span className="text-2xl leading-none" style={{ fontFamily: t.fonts.display, textTransform: t.headingStyle?.textTransform, fontStretch: t.headingStyle?.fontStretch, fontWeight: t.headingStyle?.fontWeight }}>
-                          Aa
-                        </span>
-                        <span className="flex gap-1">
-                          {[t.light.accent, t.light.text, t.dark.bg].map(c => <span key={c} className="w-4 h-4 rounded-full border border-black/10" style={{ background: c }} />)}
-                        </span>
-                      </div>
+                      {t.scene ? (
+                        <img src={t.scene} alt="" loading="lazy" className="block w-full h-36 object-cover object-top" />
+                      ) : (
+                        <div className="h-36 px-3 py-3 flex flex-col justify-between" style={{ background: t.light.bg, color: t.light.text }}>
+                          <span className="text-4xl leading-none" style={{ fontFamily: t.fonts.display, textTransform: t.headingStyle?.textTransform, fontStretch: t.headingStyle?.fontStretch, fontWeight: t.headingStyle?.fontWeight }}>
+                            Aa
+                          </span>
+                          <span className="flex gap-1">
+                            {[t.light.accent, t.light.text, t.dark.bg].map(c => <span key={c} className="w-4 h-4 rounded-full border border-black/10" style={{ background: c }} />)}
+                          </span>
+                        </div>
+                      )}
                       <div className="px-3 py-2 bg-white dark:bg-dark-800">
                         <p className="text-sm font-semibold flex items-center gap-1">{t.name}{selected && <Check size={13} weight="bold" className="text-brand-500" />}</p>
                         <p className="text-xs text-dark-800/55 dark:text-white/50 truncate">{t.bestFor}</p>
@@ -345,6 +383,39 @@ export default function MerchantDesign() {
                 </label>
               </div>
             </section>
+
+            {/* Fonts */}
+            <section>
+              <h2 className="font-semibold mb-3">Fonts</h2>
+              <div className="grid grid-cols-2 gap-2.5">
+                <Field label="Headings">
+                  <select className={field} value={options.displayFont || ''} onChange={e => setOption({ displayFont: e.target.value })}>
+                    <option value="">Template’s own</option>
+                    {Object.keys(FONT_CHOICES).map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </Field>
+                <Field label="Text">
+                  <select className={field} value={options.bodyFont || ''} onChange={e => setOption({ bodyFont: e.target.value })}>
+                    <option value="">Template’s own</option>
+                    {Object.keys(BODY_FONT_CHOICES).map(n => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </Field>
+              </div>
+            </section>
+
+            {template.family === 'glass' && (
+              <section>
+                <h2 className="font-semibold mb-1">Liquid glass</h2>
+                <Toggle label="Glass surfaces" hint="Turn off for solid panels" checked={options.glass} onChange={glass => setOption({ glass })} />
+                <Slider label="Blur" value={options.blur} max={40} unit=" px" disabled={!options.glass} onChange={blur => setOption({ blur })} />
+                <Slider label="Tint" value={options.tint} max={100} unit="%" disabled={!options.glass} onChange={tint => setOption({ tint })} />
+                <p className="text-xs text-dark-800/55 dark:text-white/50">More tint makes text easier to read over a busy photo.</p>
+                <h2 className="font-semibold mt-5 mb-1">Motion</h2>
+                <Toggle label="Spring tab bar" checked={options.springBar} onChange={springBar => setOption({ springBar })} />
+                <Toggle label="Parallax photo" hint="The photo moves slower than the page" checked={options.parallax} onChange={parallax => setOption({ parallax })} />
+                <Toggle label="Cards blur in on scroll" checked={options.blurIn} onChange={blurIn => setOption({ blurIn })} />
+              </section>
+            )}
 
             {/* Sections */}
             <section>
@@ -448,7 +519,7 @@ export default function MerchantDesign() {
               device === 'phone' ? 'max-w-[400px] rounded-[2.25rem] border-[6px] border-dark-800 dark:border-dark-700' : 'max-w-[1100px] rounded-xl border border-cream-200 dark:border-white/10'
             }`}>
               <PreviewFrame title="Shop preview" className="w-full h-full block border-0">
-                <StorePage design={draft} store={previewStore} products={products} preview forceMode={previewMode} />
+                <StoreView design={draft} store={previewStore} products={products} preview forceMode={previewMode} />
               </PreviewFrame>
             </div>
           </div>
