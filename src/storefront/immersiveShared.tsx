@@ -7,7 +7,7 @@ import {
 } from '@phosphor-icons/react'
 import { useCartStore } from '../store/cartStore'
 import { resolveEffectiveMode, useThemeStore } from '../store/themeStore'
-import { DEFAULT_OPTIONS, ensureTemplateFonts, getTemplate, inkOn, resolveFonts, type StoreDesign, type Template } from './design'
+import { DEFAULT_OPTIONS, ensureTemplateFonts, getTemplate, inkOn, paletteFor, resolveFonts, type StoreDesign, type Template } from './design'
 import { waLink, type StorePageStore } from './StorePage'
 import './immersive.css'
 
@@ -22,7 +22,7 @@ const luminance = (hex: string) => {
 const accentInk = (hex: string) => (1.05 / (luminance(hex) + 0.05) >= 3 ? '#FFFFFF' : inkOn(hex))
 
 function vars(t: Template, design: StoreDesign, mode: 'light' | 'dark') {
-  const p = mode === 'dark' ? t.dark : t.light
+  const p = paletteFor(design, mode)
   const o = design.options ?? DEFAULT_OPTIONS
   const accent = design.accent || p.accent
   const darkSheet = luminance(p.bg) < 0.2
@@ -47,7 +47,7 @@ export function useImmersiveScope(design: StoreDesign, forceMode?: 'light' | 'da
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { ensureTemplateFonts({ fonts }) }, [fontKey])
   const scope = `gs-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
-  const base = `font-family:${fonts.body};--sf-display:${fonts.display};--sf-radius:${t.radius}px;`
+  const base = `font-family:${fonts.body};--sf-display:${fonts.display};--sf-radius:${design.options?.radius ?? t.radius}px;`
   const css = forceMode
     ? `.${scope}{${base}${vars(t, design, forceMode)}}`
     : `.${scope}{${base}${vars(t, design, 'light')}} html.dark .${scope}{${vars(t, design, 'dark')}}`
@@ -115,8 +115,6 @@ export function Backdrop({ t, image, parallax, rootRef }: { t: Template; image?:
           src={image || t.scene}
           alt=""
           className="w-full h-full object-cover"
-          // The built-in scenes are small, so they sit softly out of focus.
-          style={image ? undefined : { filter: 'blur(5px)', transform: 'scale(1.05)' }}
         />
       </div>
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/30" />
@@ -243,9 +241,9 @@ export function FlatHeader({ t, store, preview, count, onMenu, overlay }: Header
     <header className={`${overlay ? 'absolute inset-x-0 top-0 text-white' : 'relative'} z-20`}>
       <div className="max-w-6xl mx-auto px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-2 flex items-center justify-between gap-3">
         {bold && <span className="bg-[#0f0f0f] text-white px-3 h-9 flex items-center min-w-0 uppercase text-sm" style={nameStyle}><span className="truncate">{store.name}</span></span>}
-        <button type="button" onClick={onMenu} aria-label="Open menu" className={`${btn} ${bold ? 'ml-auto bg-white' : '-ml-2'}`}><List size={21} /></button>
+        <button type="button" onClick={onMenu} aria-label="Open menu" className={`${btn} ${bold ? 'ml-auto bg-white text-[#0f0f0f]' : '-ml-2'}`}><List size={21} /></button>
         {!bold && <span className={`truncate uppercase text-lg ${t.family === 'editorial' ? 'tracking-[0.12em]' : 'tracking-[0.04em]'}`} style={nameStyle}>{store.name}</span>}
-        <Go to={`/s/${store.slug}/cart`} preview={preview} aria-label={count ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : 'Cart'} className={`${btn} ${bold ? 'bg-[#FF6B9D]' : '-mr-2'}`}>
+        <Go to={`/s/${store.slug}/cart`} preview={preview} aria-label={count ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : 'Cart'} className={`${btn} ${bold ? 'bg-[#FF6B9D] text-[#0f0f0f]' : '-mr-2'}`}>
           <Handbag size={21} /><CartBadge count={count} />
         </Go>
       </div>

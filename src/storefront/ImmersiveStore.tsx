@@ -10,8 +10,8 @@ import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
 import { effectivePrice } from '../lib/utils'
 import { useCartStore } from '../store/cartStore'
 import type { Product } from '../types'
-import type { Section } from './design'
-import { About, Contact, Faq, Heading, Hint, Hours, soldOut, stripHtml, waLink, type Ctx, type StorePageProps } from './StorePage'
+import { sectionImage, type Section } from './design'
+import { About, Banner, Contact, Gallery, Faq, Heading, Hint, Hours, soldOut, stripHtml, waLink, type Ctx, type StorePageProps } from './StorePage'
 import { Backdrop, FlatHeader, GlassHeader, GlassTabBar, Go, MiniFooter, StoreMenu, useCartCount, useImmersiveScope } from './immersiveShared'
 
 const needsChoice = (p: Product) => !!(p.variants?.length || p.sizes?.length || p.colors?.length)
@@ -62,12 +62,12 @@ export function Card({ ctx, product }: { ctx: Ctx; product: Product }) {
   }
   if (t.family === 'bold') {
     return (
-      <article className="b-box bg-white flex flex-col h-full">
+      <article className="b-box bg-white text-[#0f0f0f] flex flex-col h-full">
         <Go {...link} className="block">
           <div className="border-b-2 border-[#0f0f0f] bg-[#DDF3D0]" style={{ aspectRatio: t.imageRatio }}>{photo}</div>
           <div className="p-3 pb-0">
             <h3 className="text-[13px] uppercase leading-tight line-clamp-2" style={display}>{product.title}</h3>
-            {subtitle(product) && <p className="mt-1 text-xs text-[var(--sf-muted)] truncate">{subtitle(product)}</p>}
+            {subtitle(product) && <p className="mt-1 text-xs text-[#3F3B2A] truncate">{subtitle(product)}</p>}
           </div>
         </Go>
         <div className="mt-auto p-3 flex items-center justify-between gap-2">
@@ -174,11 +174,13 @@ export default function ImmersiveStore({ design, store, products, loading = fals
 
   const headline = hero?.props.headline || store.name
   const sub = hero?.props.subtext || store.tagline || ''
-  const image = store.hero_images?.[0]
+  const image = sectionImage(hero?.props.image, store.hero_images?.[0] || t.photo)
+  const heroId = { 'data-section-id': hero?.id }
+  const noticeId = { 'data-section-id': visible.find(x => x.type === 'notice')?.id }
 
   const chipCls = (on: boolean) => glass
     ? `rounded-full ${on ? 'border border-transparent bg-[var(--sf-accent)] text-[var(--sf-accent-ink)]' : 'g-pill'}`
-    : bold ? `uppercase border-2 border-[#0f0f0f] ${on ? 'bg-[#0f0f0f] text-white' : 'bg-white'}`
+    : bold ? `uppercase border-2 border-[#0f0f0f] ${on ? 'bg-[#0f0f0f] text-white' : 'bg-white text-[#0f0f0f]'}`
     : `border ${on ? 'bg-[var(--sf-text)] text-[var(--sf-bg)] border-[var(--sf-text)]' : 'border-[var(--sf-border)]'}`
 
   const chips = categories.length > 2 && (
@@ -192,7 +194,7 @@ export default function ImmersiveStore({ design, store, products, loading = fals
 
   const search = showSearch && (
     <form role="search" onSubmit={e => { e.preventDefault(); toCatalog() }}
-      className={`flex items-center gap-2.5 ${glass ? 'g-pill h-[52px] rounded-full pl-4 pr-1.5' : `h-12 pl-3.5 pr-1 bg-[var(--sf-surface)] ${bold ? 'b-box' : 'border border-[var(--sf-border)]'}`}`}>
+      className={`flex items-center gap-2.5 ${glass ? 'g-pill h-[52px] rounded-full pl-4 pr-1.5' : `h-12 pl-3.5 pr-1 bg-[var(--sf-surface)] ${bold ? 'b-box text-[#0f0f0f]' : 'border border-[var(--sf-border)]'}`}`}>
       <MagnifyingGlass size={18} className="flex-shrink-0" />
       <input value={q} onChange={e => setQ(e.target.value)} aria-label={`Search ${store.name}`} placeholder={booking ? 'Search services' : 'Search products'}
         className={`flex-1 min-w-0 h-full bg-transparent border-0 outline-none text-base sm:text-sm ${glass ? 'text-white placeholder:text-white/80' : 'placeholder:text-[var(--sf-muted)]'}`} />
@@ -203,7 +205,7 @@ export default function ImmersiveStore({ design, store, products, loading = fals
   )
 
   const titleCls = glass ? 'text-2xl leading-tight' : bold ? 'text-3xl leading-none' : 'text-3xl leading-tight italic'
-  const smallLink = `flex-shrink-0 h-10 text-[13px] font-semibold ${bold ? 'b-box b-press bg-white px-3' : 'text-[var(--g-accent-text)]'}`
+  const smallLink = `flex-shrink-0 h-10 text-[13px] font-semibold ${bold ? 'b-box b-press bg-white text-[#0f0f0f] px-3' : 'text-[var(--g-accent-text)]'}`
 
   const renderSection = (section: Section) => {
     switch (section.type) {
@@ -229,7 +231,7 @@ export default function ImmersiveStore({ design, store, products, loading = fals
       }
       case 'catalog':
         return (
-          <section ref={catalogRef} className={`px-4 scroll-mt-4 ${glass ? 'pt-6' : 'pt-10'}`}>
+          <section ref={catalogRef} id="sf-catalog" className={`px-4 scroll-mt-4 ${glass ? 'pt-6' : 'pt-10'}`}>
             <div className="flex items-center justify-between gap-3 mb-4">
               <Heading ctx={ctx} className={titleCls}>
                 {q.trim() ? `Results for “${q.trim()}”` : cat !== 'All' ? cat : section.props.title || 'Products'}
@@ -259,13 +261,15 @@ export default function ImmersiveStore({ design, store, products, loading = fals
           </section>
         )
       case 'about': return <About ctx={ctx} section={section} />
+      case 'banner': return <Banner ctx={ctx} section={section} />
+      case 'gallery': return <Gallery ctx={ctx} section={section} />
       case 'hours': return <Hours ctx={ctx} section={section} />
       case 'faq': return <Faq ctx={ctx} section={section} />
       case 'contact': return <Contact ctx={ctx} section={section} />
       default: return null
     }
   }
-  const sections = body.map(x => <div key={x.id} data-section={x.type}>{renderSection(x)}</div>)
+  const sections = body.map(x => <div key={x.id} data-section={x.type} data-section-id={x.id}>{renderSection(x)}</div>)
   const menuPanel = <StoreMenu open={menu} onClose={() => setMenu(false)} store={store} preview={preview} onBrowse={toCatalog} />
   const root = `g-scope ${scope} relative min-h-dvh text-[var(--sf-text)]`
 
@@ -276,13 +280,13 @@ export default function ImmersiveStore({ design, store, products, loading = fals
         <Backdrop t={t} image={image} parallax={options.parallax} rootRef={rootRef} />
         <GlassHeader store={store} preview={preview} count={count} onMenu={() => setMenu(true)} />
         <main className="relative z-10">
-          <div className="max-w-6xl mx-auto px-4 pt-5 pb-5 text-white md:pt-16 md:pb-10">
+          <div {...heroId} className="max-w-6xl mx-auto px-4 pt-5 pb-5 text-white md:pt-16 md:pb-10">
             {notice && (
-              <p className="g-pill inline-flex items-center gap-1.5 min-h-[32px] py-1 px-3.5 rounded-full text-xs font-semibold">
+              <p {...noticeId} className="g-pill inline-flex items-center gap-1.5 min-h-[32px] py-1 px-3.5 rounded-full text-xs font-semibold">
                 <Sparkle size={13} weight="fill" className="flex-shrink-0" /> {notice}
               </p>
             )}
-            <Heading ctx={ctx} as="h1" className="mt-4 text-[2.6rem] md:text-7xl leading-[1.04] max-w-[14ch] text-balance break-words [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]">{headline}</Heading>
+            <Heading ctx={ctx} as="h1" className="mt-4 text-[2.6rem] md:text-7xl leading-[1.04] max-w-[14ch] text-balance whitespace-pre-line break-words [text-shadow:0_2px_24px_rgb(0_0_0/0.35)]">{headline}</Heading>
             {sub && <p className="mt-3 text-[15px] md:text-lg leading-relaxed text-white/90 max-w-[34ch]">{sub}</p>}
             <div className="mt-6 space-y-3 md:max-w-xl">{search}{chips}</div>
           </div>
@@ -299,7 +303,8 @@ export default function ImmersiveStore({ design, store, products, loading = fals
     )
   }
 
-  const photoHint = preview && !image ? <Hint>Add a photo in your store settings. This design looks best with one strong picture.</Hint> : null
+  const photoHint = preview && !image ? <Hint>Add a photo here. This design looks best with one strong picture.</Hint> : null
+  const [firstLine, ...otherLines] = headline.split('\n')
   const button = hero?.props.buttonLabel
   const wa = waLink(store, `Hi ${store.name}, I have a question.`)
 
@@ -309,10 +314,12 @@ export default function ImmersiveStore({ design, store, products, loading = fals
       <FlatHeader t={t} store={store} preview={preview} count={count} onMenu={() => setMenu(true)} overlay={t.family === 'atelier' && !!image} />
       <main className="max-w-6xl mx-auto pb-10">
         {t.family === 'editorial' && (
-          <section className="px-4 md:grid md:grid-cols-2 md:gap-10 md:items-end md:pt-8">
+          <section {...heroId} className="px-4 md:grid md:grid-cols-2 md:gap-10 md:items-end md:pt-8">
             <div>
-              {notice && <p className="pt-3 text-xs text-[var(--sf-muted)]">{notice}</p>}
-              <Heading ctx={ctx} as="h1" className="pt-5 pb-5 text-[3.4rem] md:text-8xl leading-[0.95] text-balance break-words">{headline}</Heading>
+              {notice && <p {...noticeId} className="pt-3 text-xs text-[var(--sf-muted)]">{notice}</p>}
+              <Heading ctx={ctx} as="h1" className="pt-5 pb-5 text-[3.4rem] md:text-8xl leading-[0.95] text-balance break-words">
+                {firstLine}{otherLines.length > 0 && <span className="block italic whitespace-pre-line">{otherLines.join('\n')}</span>}
+              </Heading>
             </div>
             <div>
               {image && <Image src={image} alt="" priority className={`w-full aspect-[5/4] md:aspect-[4/5] ${cover}`} />}
@@ -325,9 +332,9 @@ export default function ImmersiveStore({ design, store, products, loading = fals
           </section>
         )}
         {bold && (
-          <section className="px-4 pt-4">
-            <Heading ctx={ctx} as="h1" className="text-[clamp(2.75rem,15vw,8rem)] leading-[0.9] break-words">{headline}</Heading>
-            {notice && <p className="b-box inline-block mt-4 -rotate-2 bg-[var(--sf-accent)] text-[var(--sf-accent-ink)] px-3 py-1.5 text-xs font-bold">{notice}</p>}
+          <section {...heroId} className="px-4 pt-4">
+            <Heading ctx={ctx} as="h1" className="text-[clamp(2.75rem,15vw,8rem)] leading-[0.9] whitespace-pre-line break-words">{headline}</Heading>
+            {notice && <p {...noticeId} className="b-box inline-block mt-4 -rotate-2 bg-[var(--sf-accent)] text-[var(--sf-accent-ink)] px-3 py-1.5 text-xs font-bold">{notice}</p>}
             {sub && <p className="mt-4 text-[15px] max-w-[42ch]">{sub}</p>}
             <div className="mt-4 space-y-3">{search}{chips}</div>
             {image && <div className="b-box mt-3"><Image src={image} alt="" priority className={`w-full aspect-[3/2] md:aspect-[21/9] ${cover}`} /></div>}
@@ -335,7 +342,7 @@ export default function ImmersiveStore({ design, store, products, loading = fals
           </section>
         )}
         {t.family === 'atelier' && (
-          <section className="relative">
+          <section {...heroId} className="relative">
             {image && (
               <div className="relative md:px-4">
                 <Image src={image} alt="" priority className={`w-full h-[68dvh] min-h-[460px] max-h-[760px] ${cover} [&>img]:object-top`} />
@@ -343,8 +350,8 @@ export default function ImmersiveStore({ design, store, products, loading = fals
               </div>
             )}
             <div className={image ? 'absolute inset-x-0 bottom-0 px-4 md:px-10 pb-4' : 'px-4 pt-16'}>
-              {notice && <p className="text-xs text-[var(--sf-accent)]">{notice}</p>}
-              <Heading ctx={ctx} as="h1" className="mt-2 text-[2.9rem] md:text-7xl leading-[0.98] max-w-[14ch] text-balance break-words">{headline}</Heading>
+              {notice && <p {...noticeId} className="text-xs text-[var(--sf-accent)]">{notice}</p>}
+              <Heading ctx={ctx} as="h1" className="mt-2 text-[2.9rem] md:text-7xl leading-[0.98] max-w-[14ch] text-balance whitespace-pre-line break-words">{headline}</Heading>
               {sub && <p className="mt-3 text-sm text-white/85 max-w-[38ch]">{sub}</p>}
               <div className="mt-5 flex items-center gap-5">
                 {button && <button type="button" onClick={toCatalog} className="h-11 px-5 text-sm font-semibold bg-[var(--sf-accent)] text-[var(--sf-accent-ink)]">{button}</button>}

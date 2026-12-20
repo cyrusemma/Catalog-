@@ -3,17 +3,10 @@
  * After dark) from the Catalog design file. They bring their own header, tab
  * bar and product page; see ImmersiveStore and ImmersiveProduct.
  */
-import amber from './scenes/amber.webp'
-import leaf from './scenes/leaf.webp'
-import ivory from './scenes/ivory.webp'
-import candy from './scenes/candy.webp'
-import tropic from './scenes/tropic.webp'
-import ruby from './scenes/ruby.webp'
-import night from './scenes/night.webp'
-import clear from './scenes/clear.webp'
 import editorial from './scenes/editorial.webp'
 import bold from './scenes/bold.webp'
 import atelier from './scenes/atelier.webp'
+import { scene } from './samples'
 import type { Palette, Section, SectionProps, SectionType, Template } from './design'
 
 type Make = (type: SectionType, props?: SectionProps) => Section
@@ -32,7 +25,7 @@ const lightTone = (bg: string, accent: string): Palette => ({
 
 export const glassTemplates = (s: Make): Template[] => [
   {
-    id: 'glass-amber', family: 'glass', name: 'Amber glass', bestFor: 'Perfume, candles, luxury', scene: amber,
+    id: 'glass-amber', family: 'glass', name: 'Amber glass', bestFor: 'Perfume, candles, luxury', scene: scene('perfume'),
     description: 'Dark amber glass over a golden-hour photo. For a fragrance shop that feels premium.',
     fonts: { display: "'Cormorant Garamond', serif", body, google: ['Cormorant+Garamond:wght@500;600', INTER] },
     headingStyle: { fontWeight: 600 },
@@ -47,7 +40,7 @@ export const glassTemplates = (s: Make): Template[] => [
     ],
   },
   {
-    id: 'glass-leaf', family: 'glass', name: 'Leaf glass', bestFor: 'Groceries, provisions', scene: leaf,
+    id: 'glass-leaf', family: 'glass', name: 'Leaf glass', bestFor: 'Groceries, provisions', scene: scene('market'),
     description: 'Bright market photo under clear, pale glass. Made for quick weekly restocks.',
     fonts: { display: "'Bricolage Grotesque', sans-serif", body, google: ['Bricolage+Grotesque:opsz,wght@12..96,600..800', INTER] },
     light: lightTone('#EEF1EC', '#1F8A4C'), dark: darkTone('#0C1A11', '#1F8A4C'),
@@ -61,7 +54,7 @@ export const glassTemplates = (s: Make): Template[] => [
     ],
   },
   {
-    id: 'glass-ivory', family: 'glass', name: 'Ivory glass', bestFor: 'Dresses, kente, fashion', scene: ivory,
+    id: 'glass-ivory', family: 'glass', name: 'Ivory glass', bestFor: 'Dresses, kente, fashion', scene: scene('dress'),
     description: 'Editorial serif and ivory glass over a fabric backdrop. For a label that sells made-to-order pieces.',
     fonts: { display: "'Playfair Display', serif", body, google: ['Playfair+Display:wght@500;600', INTER] },
     headingStyle: { fontWeight: 600 },
@@ -76,7 +69,7 @@ export const glassTemplates = (s: Make): Template[] => [
     ],
   },
   {
-    id: 'glass-candy', family: 'glass', name: 'Candy glass', bestFor: 'Lip gloss, beauty, skincare', scene: candy,
+    id: 'glass-candy', family: 'glass', name: 'Candy glass', bestFor: 'Lip gloss, beauty, skincare', scene: scene('lip-gloss'),
     description: 'Pink, glossy and playful, with extra-wide type. For beauty brands built on shades.',
     fonts: { display: "'Syne', sans-serif", body, google: ['Syne:wght@700;800', INTER] },
     headingStyle: { fontWeight: 800 },
@@ -91,7 +84,7 @@ export const glassTemplates = (s: Make): Template[] => [
     ],
   },
   {
-    id: 'glass-tropic', family: 'glass', name: 'Tropic glass', bestFor: 'Fruit, smoothies, healthy food', scene: tropic,
+    id: 'glass-tropic', family: 'glass', name: 'Tropic glass', bestFor: 'Fruit, smoothies, healthy food', scene: scene('fruit'),
     description: 'Sunny and heavy-set, with bright orange buttons. For fresh fruit and campus delivery.',
     fonts: { display: "'Outfit', sans-serif", body, google: ['Outfit:wght@700;800', INTER] },
     headingStyle: { fontWeight: 800, letterSpacing: '-0.02em' },
@@ -106,7 +99,7 @@ export const glassTemplates = (s: Make): Template[] => [
     ],
   },
   {
-    id: 'glass-ruby', family: 'glass', name: 'Ruby glass', bestFor: 'Sobolo, juice, yogurt, drinks', scene: ruby,
+    id: 'glass-ruby', family: 'glass', name: 'Ruby glass', bestFor: 'Sobolo, juice, yogurt, drinks', scene: scene('drinks'),
     description: 'Deep hibiscus glass over ice-cold bottles. For drinks brands.',
     fonts: { display: "'Space Grotesk', sans-serif", body, google: ['Space+Grotesk:wght@600;700', INTER] },
     light: darkTone('#2A0713', '#D81B60'), dark: darkTone('#2A0713', '#D81B60'),
@@ -120,7 +113,7 @@ export const glassTemplates = (s: Make): Template[] => [
     ],
   },
   {
-    id: 'glass-night', family: 'glass', name: 'Night glass', bestFor: 'Barbers, braiders, any service', scene: night,
+    id: 'glass-night', family: 'glass', name: 'Night glass', bestFor: 'Barbers, braiders, any service', scene: scene('barber'),
     description: 'A booking-first design: each service has a Book button, and clients ask for a day and time on WhatsApp.',
     fonts: { display: "'Manrope', sans-serif", body, google: ['Manrope:wght@700;800', INTER] },
     light: darkTone('#07191A', '#0E9384'), dark: darkTone('#07191A', '#0E9384'),
@@ -135,7 +128,7 @@ export const glassTemplates = (s: Make): Template[] => [
     ],
   },
   {
-    id: 'glass-clear', family: 'glass', name: 'Clear glass', bestFor: 'Tech, gifts, anything', scene: clear,
+    id: 'glass-clear', family: 'glass', name: 'Clear glass', bestFor: 'Tech, gifts, anything', scene: scene('bubbles'),
     description: 'Violet bubbles behind clear glass. Works for any shop that wants to look modern.',
     fonts: { display: "'Archivo', sans-serif", body, google: [INTER] },
     light: darkTone('#0D0A2B', '#6D4AE8'), dark: darkTone('#0D0A2B', '#6D4AE8'),
@@ -148,7 +141,7 @@ export const glassTemplates = (s: Make): Template[] => [
     ],
   },
   {
-    id: 'editorial', family: 'editorial', name: 'Editorial', bestFor: 'Perfume, jewellery, homeware', scene: editorial,
+    id: 'editorial', family: 'editorial', name: 'Editorial', bestFor: 'Perfume, jewellery, homeware', scene: editorial, photo: scene('perfume'),
     description: 'A magazine layout: ivory paper, big italic serif and one strong photo.',
     fonts: { display: "'Bodoni Moda', serif", body, google: ['Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600', INTER] },
     headingStyle: { fontWeight: 400, letterSpacing: '-0.02em' },
@@ -157,14 +150,14 @@ export const glassTemplates = (s: Make): Template[] => [
     glow: ['#F4F1EA', '#F4F1EA', '#F4F1EA'],
     radius: 0, imageRatio: '4 / 5', hero: 'editorial', products: 'editorial',
     defaultSections: () => [
-      s('hero', { buttonLabel: 'Shop the edit' }), s('notice', { text: 'The new edit' }),
+      s('hero', { headline: 'Amber,\nafter dark.', buttonLabel: 'Shop the edit' }), s('notice', { text: 'The new edit' }),
       s('featured', { title: 'Bestsellers' }), s('catalog', { title: 'The collection', showSearch: false }),
       s('about', { title: 'Our story', text: 'What you make, where it comes from and why it matters.' }),
       s('contact', { title: 'Order by WhatsApp', text: 'We reply with price, delivery and timing.', buttonLabel: 'Start an order' }),
     ],
   },
   {
-    id: 'bold', family: 'bold', name: 'Bold', bestFor: 'Fruit, snacks, campus brands', scene: bold,
+    id: 'bold', family: 'bold', name: 'Bold', bestFor: 'Fruit, snacks, campus brands', scene: bold, photo: scene('fruit'),
     description: 'Loud yellow, thick black outlines and hard shadows. Fun and fast.',
     fonts: { display: "'Archivo Black', sans-serif", body, google: ['Archivo+Black', INTER] },
     headingStyle: { textTransform: 'uppercase', fontWeight: 400, letterSpacing: '-0.02em' },
@@ -173,13 +166,13 @@ export const glassTemplates = (s: Make): Template[] => [
     glow: ['#FFE03D', '#FFE03D', '#FFE03D'],
     radius: 0, imageRatio: '1 / 1', hero: 'bold', products: 'grid',
     defaultSections: () => [
-      s('hero', {}), s('notice', { text: 'Fast delivery' }), s('catalog', { title: 'Fresh today', showSearch: false }),
+      s('hero', { headline: 'Fruit\nrun.' }), s('notice', { text: 'Order today' }), s('catalog', { title: 'Fresh today', showSearch: false }),
       s('hours', { title: 'When & where' }),
       s('contact', { title: 'Ready?', text: 'Send your order and we’ll confirm the time.', buttonLabel: 'Order on WhatsApp' }),
     ],
   },
   {
-    id: 'atelier', family: 'atelier', name: 'After dark', bestFor: 'Evening wear, boutique fashion', scene: atelier,
+    id: 'atelier', family: 'atelier', name: 'After dark', bestFor: 'Evening wear, boutique fashion', scene: atelier, photo: scene('dress'),
     description: 'A black and gold boutique with a tall opening photo and elegant, narrow serif type.',
     fonts: { display: "'Instrument Serif', serif", body, google: ['Instrument+Serif:ital@0;1', INTER] },
     headingStyle: { fontWeight: 400 },

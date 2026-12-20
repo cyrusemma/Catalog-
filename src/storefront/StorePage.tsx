@@ -10,7 +10,7 @@ import Image from '../components/ui/Image'
 import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
 import { effectivePrice } from '../lib/utils'
 import type { Product } from '../types'
-import { ensureTemplateFonts, getTemplate, inkOn, resolveFonts, type Section, type StoreDesign, type Template } from './design'
+import { ensureTemplateFonts, getTemplate, inkOn, paletteFor, resolveFonts, sectionImage, type Section, type StoreDesign, type Template } from './design'
 
 export interface StorePageStore {
   name: string
@@ -115,7 +115,7 @@ function AccentButton({ children, onClick, href, outline = false }: { children: 
 
 function Hero({ ctx, section }: { ctx: Ctx; section: Section }) {
   const { t, store } = ctx
-  const img = store.hero_images?.[0]
+  const img = sectionImage(section.props.image, store.hero_images?.[0])
   const headline = section.props.headline || store.name
   const sub = section.props.subtext ?? store.tagline ?? ''
   const button = section.props.buttonLabel
@@ -137,7 +137,7 @@ function Hero({ ctx, section }: { ctx: Ctx; section: Section }) {
             {(logo || headline !== store.name) && (
               <div className="flex items-center gap-3 mb-4">{logo}{headline !== store.name && <span className="text-sm font-semibold opacity-90">{store.name}</span>}</div>
             )}
-            <Heading ctx={ctx} as="h1" className="text-4xl sm:text-6xl leading-[0.95] max-w-xl">{headline}</Heading>
+            <Heading ctx={ctx} as="h1" className="text-4xl sm:text-6xl leading-[0.95] max-w-xl whitespace-pre-line">{headline}</Heading>
             {sub && <p className="mt-3 text-base sm:text-lg opacity-90 max-w-md">{sub}</p>}
             {button && <div className="mt-6"><AccentButton onClick={scrollToCatalog}>{button}</AccentButton></div>}
           </div>
@@ -542,7 +542,7 @@ function Catalog({ ctx, section }: { ctx: Ctx; section: Section }) {
 }
 
 export function About({ ctx, section }: { ctx: Ctx; section: Section }) {
-  const img = ctx.store.hero_images?.[1]
+  const img = sectionImage(section.props.image, ctx.store.hero_images?.[1])
   if (!section.props.text) return null
   return (
     <section className={`pt-16 px-4 max-w-6xl mx-auto grid gap-8 items-center ${img ? 'md:grid-cols-2' : ''}`}>
@@ -554,6 +554,42 @@ export function About({ ctx, section }: { ctx: Ctx; section: Section }) {
       <div className={img ? '' : 'max-w-2xl mx-auto text-center'}>
         <Heading ctx={ctx} className="text-3xl sm:text-4xl mb-4">{section.props.title}</Heading>
         <p className="text-lg leading-relaxed text-[var(--sf-muted)] whitespace-pre-line">{section.props.text}</p>
+      </div>
+    </section>
+  )
+}
+
+export function Banner({ ctx, section }: { ctx: Ctx; section: Section }) {
+  const { title, text, buttonLabel } = section.props
+  const img = sectionImage(section.props.image)
+  if (!img && !title && !text) return null
+  return (
+    <section className="pt-14 px-4 max-w-6xl mx-auto">
+      <div className={`relative overflow-hidden flex items-end min-h-[300px] sm:min-h-[380px] ${img ? 'text-white' : 'bg-[var(--sf-accent)] text-[var(--sf-accent-ink)]'}`} style={{ borderRadius: 'var(--sf-radius)' }}>
+        {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+        {img && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />}
+        <div className="relative p-6 sm:p-9 max-w-xl">
+          {title && <Heading ctx={ctx} className="text-3xl sm:text-4xl leading-tight whitespace-pre-line">{title}</Heading>}
+          {text && <p className="mt-2 text-[15px] opacity-95 whitespace-pre-line">{text}</p>}
+          {buttonLabel && (
+            <button type="button" onClick={scrollToCatalog} className="mt-5 h-11 px-5 text-sm font-semibold bg-white text-[#17181B]" style={{ borderRadius: 'min(var(--sf-radius), 999px)' }}>{buttonLabel}</button>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function Gallery({ ctx, section }: { ctx: Ctx; section: Section }) {
+  const images = (section.props.images || []).filter(Boolean)
+  if (!images.length) return ctx.preview ? <Hint>Add photos to this gallery.</Hint> : null
+  return (
+    <section className="pt-14 px-4 max-w-6xl mx-auto">
+      {section.props.title && <Heading ctx={ctx} className="text-3xl sm:text-4xl mb-5">{section.props.title}</Heading>}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        {images.map((src, i) => (
+          <img key={src + i} src={src} alt="" loading="lazy" className={`w-full aspect-square object-cover ${images.length % 2 && i === 0 ? 'col-span-2 sm:col-span-1 max-sm:aspect-[16/10]' : ''}`} style={{ borderRadius: 'var(--sf-radius)' }} />
+        ))}
       </div>
     </section>
   )
@@ -649,9 +685,9 @@ export function Contact({ ctx, section }: { ctx: Ctx; section: Section }) {
 
 // ─── Page ───────────────────────────────────────────────────────────────────
 
-function cssVars(t: Template, accent: string | undefined, mode: 'light' | 'dark') {
-  const p = mode === 'dark' ? t.dark : t.light
-  const a = accent || p.accent
+function cssVars(design: StoreDesign, mode: 'light' | 'dark') {
+  const p = paletteFor(design, mode)
+  const a = design.accent || p.accent
   return `--sf-bg:${p.bg};--sf-surface:${p.surface};--sf-text:${p.text};--sf-muted:${p.muted};--sf-border:${p.border};--sf-accent:${a};--sf-accent-ink:${inkOn(a)};`
 }
 
@@ -675,9 +711,9 @@ export default function StorePage({ design, store, products, loading = false, pr
     price: p => formatPrice(effectivePrice(p)),
   }
 
-  const base = `font-family:${fonts.body};--sf-display:${fonts.display};--sf-radius:${t.radius}px;`
-  const light = cssVars(t, design.accent, 'light')
-  const dark = cssVars(t, design.accent, 'dark')
+  const base = `font-family:${fonts.body};--sf-display:${fonts.display};--sf-radius:${design.options?.radius ?? t.radius}px;`
+  const light = cssVars(design, 'light')
+  const dark = cssVars(design, 'dark')
   const css = forceMode
     ? `.${scope}{${base}${forceMode === 'dark' ? dark : light}}`
     : `.${scope}{${base}${light}} html.dark .${scope}{${dark}}`
@@ -695,13 +731,15 @@ export default function StorePage({ design, store, products, loading = false, pr
             case 'featured': return <Featured ctx={ctx} section={section} />
             case 'catalog': return <Catalog ctx={ctx} section={section} />
             case 'about': return <About ctx={ctx} section={section} />
+            case 'banner': return <Banner ctx={ctx} section={section} />
+            case 'gallery': return <Gallery ctx={ctx} section={section} />
             case 'hours': return <Hours ctx={ctx} section={section} />
             case 'faq': return <Faq ctx={ctx} section={section} />
             case 'contact': return <Contact ctx={ctx} section={section} />
           }
         })()
         return (
-          <div key={section.id} data-section={section.type}>
+          <div key={section.id} data-section={section.type} data-section-id={section.id}>
             {node}
             {section.type === 'hero' && belowHero}
           </div>

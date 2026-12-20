@@ -9,7 +9,7 @@ import { glassTemplates } from './glassTemplates'
 export type GlassTemplateId = 'glass-amber' | 'glass-leaf' | 'glass-ivory' | 'glass-candy' | 'glass-tropic' | 'glass-ruby' | 'glass-night' | 'glass-clear'
 export type TemplateId = GlassTemplateId | 'editorial' | 'bold' | 'atelier' | 'fresh' | 'kitchen' | 'maison' | 'studio' | 'glow' | 'market' | 'services'
 
-export type SectionType = 'hero' | 'notice' | 'featured' | 'catalog' | 'about' | 'hours' | 'faq' | 'contact'
+export type SectionType = 'hero' | 'notice' | 'featured' | 'catalog' | 'about' | 'banner' | 'gallery' | 'hours' | 'faq' | 'contact'
 
 export interface FaqItem { q: string; a: string }
 
@@ -22,7 +22,16 @@ export interface SectionProps {
   location?: string
   showSearch?: boolean
   items?: FaqItem[]
+  /** Picture for this section. Empty = the store's or template's own; NO_IMAGE = none. */
+  image?: string
+  /** Pictures of a gallery section. */
+  images?: string[]
 }
+
+export const NO_IMAGE = 'none'
+/** The picture a section shows, after the owner's choice and the fallback. */
+export const sectionImage = (choice: string | undefined, fallback?: string) =>
+  choice === NO_IMAGE ? undefined : choice || fallback || undefined
 
 export interface Section {
   id: string
@@ -36,6 +45,10 @@ export interface DesignOptions {
   /** Font choices; empty = the template's own. */
   displayFont?: string
   bodyFont?: string
+  /** Background colour (#rrggbb), used day and night; empty = the template's own. */
+  background?: string
+  /** Corner roundness in px; missing = the template's own. */
+  radius?: number
   /** Frosted surfaces. Off = solid panels, lighter on older phones. */
   glass: boolean
   /** 0 to 40 px */
@@ -78,6 +91,8 @@ export interface Template {
   family?: TemplateFamily
   /** Photo for the template picker, and the backdrop until the shop adds its own. */
   scene?: string
+  /** Opening photo until the shop adds one, when the picker shows something else. */
+  photo?: string
   /** Colours of the soft light behind a product. */
   glow?: [string, string, string]
   name: string
@@ -284,6 +299,37 @@ export const BODY_FONT_CHOICES: Record<string, { css: string; google: string }> 
   'Jost': { css: "'Jost', sans-serif", google: 'Jost:wght@300;400;500' },
 }
 
+/** Colours after the merchant's own background choice; text flips to stay readable. */
+export function paletteFor(design: StoreDesign, mode: 'light' | 'dark'): Palette {
+  const t = getTemplate(design.template)
+  const p = mode === 'dark' ? t.dark : t.light
+  const bg = design.options?.background
+  if (!bg) return p
+  const text = inkOn(bg) === '#FFFFFF' ? '#FFFFFF' : '#17181B'
+  const light = text !== '#FFFFFF'
+  return {
+    ...p, bg, text,
+    surface: t.family === 'bold' ? '#FFFFFF' : light ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.08)',
+    muted: `color-mix(in srgb, ${text} 74%, ${bg})`,
+    border: t.family === 'bold' ? p.border : `color-mix(in srgb, ${text} 18%, ${bg})`,
+  }
+}
+
+/** What customers see: without the template's how-to-write-this text that the owner hasn't replaced. */
+export function forCustomers(design: StoreDesign): StoreDesign {
+  const hints = new Set<string>([SECTION_DEFAULTS.about().text!])
+  TEMPLATES.forEach(t => t.defaultSections().forEach(x => {
+    if (x.type === 'about' && x.props.text) hints.add(x.props.text)
+    x.props.items?.forEach(i => { if (/\bsay\b/i.test(i.a)) hints.add(i.a) })
+  }))
+  return {
+    ...design,
+    sections: design.sections
+      .filter(x => !(x.type === 'about' && hints.has(x.props.text || '')))
+      .map(x => (x.props.items ? { ...x, props: { ...x.props, items: x.props.items.filter(i => !hints.has(i.a)) } } : x)),
+  }
+}
+
 /** The fonts a design really uses, after the merchant's own choices. */
 export function resolveFonts(design: StoreDesign): Template['fonts'] {
   const t = getTemplate(design.template)
@@ -336,6 +382,8 @@ export const SECTION_INFO: Record<SectionType, { label: string; hint: string }> 
   featured: { label: 'Featured products', hint: 'Products you marked as featured' },
   catalog: { label: 'All products', hint: 'Every product, with categories' },
   about: { label: 'About', hint: 'Your story in a few lines' },
+  banner: { label: 'Photo banner', hint: 'A wide picture with a title and button' },
+  gallery: { label: 'Photo gallery', hint: 'Show your work, your shop or happy customers' },
   hours: { label: 'Hours & delivery', hint: 'Opening hours, delivery fee, location' },
   faq: { label: 'Questions & answers', hint: 'Answer what customers always ask' },
   contact: { label: 'WhatsApp button', hint: 'A clear way to message you' },
@@ -347,12 +395,16 @@ export const SECTION_DEFAULTS: Record<SectionType, () => SectionProps> = {
   featured: () => ({ title: 'Featured' }),
   catalog: () => ({ title: 'Products', showSearch: true }),
   about: () => ({ title: 'About us', text: 'Tell customers who you are.' }),
+  banner: () => ({ title: 'New this week', text: '', buttonLabel: 'Shop now' }),
+  gallery: () => ({ title: 'Gallery', images: [] }),
   hours: () => ({ title: 'Hours & delivery' }),
   faq: () => ({ title: 'Questions', items: [{ q: 'Do you deliver?', a: 'Yes, we confirm the fee on WhatsApp.' }] }),
   contact: () => ({ title: 'Talk to us', text: 'Message us on WhatsApp.', buttonLabel: 'Chat on WhatsApp' }),
 }
 
 const SECTION_TYPES = Object.keys(SECTION_INFO) as SectionType[]
+/** Sections a page can have more than once. */
+export const REPEATABLE = new Set<SectionType>(['about', 'banner', 'gallery'])
 const HEX = /^#[0-9a-fA-F]{6}$/
 
 function normalizeOptions(raw: unknown): DesignOptions {
@@ -363,6 +415,8 @@ function normalizeOptions(raw: unknown): DesignOptions {
   return {
     displayFont: typeof o.displayFont === 'string' && o.displayFont in FONT_CHOICES ? o.displayFont : '',
     bodyFont: typeof o.bodyFont === 'string' && o.bodyFont in BODY_FONT_CHOICES ? o.bodyFont : '',
+    background: typeof o.background === 'string' && HEX.test(o.background) ? o.background : '',
+    ...(typeof o.radius === 'number' && Number.isFinite(o.radius) ? { radius: Math.min(36, Math.max(0, o.radius)) } : {}),
     glass: bool('glass'), blur: num('blur', 40), tint: num('tint', 100),
     springBar: bool('springBar'), parallax: bool('parallax'), blurIn: bool('blurIn'),
   }
@@ -376,7 +430,7 @@ export function normalizeDesign(raw: unknown): StoreDesign | null {
   const seen = new Set<SectionType>()
   const sections: Section[] = (Array.isArray(r.sections) ? r.sections : [])
     .filter((x): x is Section => !!x && typeof x === 'object' && SECTION_TYPES.includes((x as Section).type))
-    .filter(x => (seen.has(x.type) ? false : (seen.add(x.type), true)))
+    .filter(x => (REPEATABLE.has(x.type) ? true : seen.has(x.type) ? false : (seen.add(x.type), true)))
     .map(x => ({ id: typeof x.id === 'string' ? x.id : newSectionId(x.type), type: x.type, hidden: !!x.hidden, props: { ...(x.props || {}) } }))
   // The product list is the heart of a shop: always present and visible.
   const catalog = sections.find(x => x.type === 'catalog')
