@@ -24,7 +24,8 @@ import { useCustomerSession } from '../../hooks/useCustomerSession'
 import { useStoreContext } from '../../contexts/StoreContext'
 import { useCatalogSearch } from '../../hooks/useCatalogSearch'
 import type { Product } from '../../types'
-import StorePage from '../../storefront/StorePage'
+import StoreView from '../../storefront/StoreView'
+import { isImmersive } from '../../storefront/design'
 import { useManagedStore } from '../../store/managedStoreStore'
 
 // ─── Share Store Link button ────────────────────────────────────────────────
@@ -235,9 +236,8 @@ export default function StoreFront() {
       </div>
     ) : null
 
-    return (
-      <PullToRefresh onRefresh={handleRefresh}>
-        <StorePage
+    const page = (
+        <StoreView
           design={storeContext.design}
           store={{
             name: store.name,
@@ -257,8 +257,10 @@ export default function StoreFront() {
           loading={isProductsLoading}
           belowHero={belowHero}
         />
-      </PullToRefresh>
     )
+    // Pull-to-refresh moves its content with a transform, which would unpin the
+    // glass templates' fixed backdrop and tab bar.
+    return isImmersive(storeContext.design.template) ? page : <PullToRefresh onRefresh={handleRefresh}>{page}</PullToRefresh>
   }
 
   // Classic layout (stores that haven't chosen a template yet)

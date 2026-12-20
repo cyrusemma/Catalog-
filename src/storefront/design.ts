@@ -4,7 +4,10 @@
  * `stores.design`. A store with no design keeps the classic storefront.
  */
 
-export type TemplateId = 'fresh' | 'kitchen' | 'maison' | 'studio' | 'glow' | 'market' | 'services'
+import { glassTemplates } from './glassTemplates'
+
+export type GlassTemplateId = 'glass-amber' | 'glass-leaf' | 'glass-ivory' | 'glass-candy' | 'glass-tropic' | 'glass-ruby' | 'glass-night' | 'glass-clear'
+export type TemplateId = GlassTemplateId | 'editorial' | 'bold' | 'atelier' | 'fresh' | 'kitchen' | 'maison' | 'studio' | 'glow' | 'market' | 'services'
 
 export type SectionType = 'hero' | 'notice' | 'featured' | 'catalog' | 'about' | 'hours' | 'faq' | 'contact'
 
@@ -28,10 +31,29 @@ export interface Section {
   props: SectionProps
 }
 
+/** Extra settings. Glass and motion ones only affect liquid glass templates. */
+export interface DesignOptions {
+  /** Font choices; empty = the template's own. */
+  displayFont?: string
+  bodyFont?: string
+  /** Frosted surfaces. Off = solid panels, lighter on older phones. */
+  glass: boolean
+  /** 0 to 40 px */
+  blur: number
+  /** 0 (clear) to 100 (solid) */
+  tint: number
+  springBar: boolean
+  parallax: boolean
+  blurIn: boolean
+}
+
+export const DEFAULT_OPTIONS: DesignOptions = { glass: true, blur: 24, tint: 55, springBar: true, parallax: true, blurIn: false }
+
 export interface StoreDesign {
   template: TemplateId
   /** Custom accent colour (#rrggbb). Empty = the template's own colour. */
   accent?: string
+  options?: DesignOptions
   sections: Section[]
 }
 
@@ -45,10 +67,19 @@ export interface Palette {
 }
 
 export type ProductLayout = 'cards' | 'menu' | 'editorial' | 'lookbook' | 'grid' | 'services'
-export type HeroStyle = 'photo-card' | 'menu-board' | 'cinematic' | 'statement' | 'arch' | 'banner' | 'booking'
+export type HeroStyle = 'photo-card' | 'menu-board' | 'cinematic' | 'statement' | 'arch' | 'banner' | 'booking' | 'glass' | 'editorial' | 'bold' | 'atelier'
+
+/** 'classic' templates use the standard shop header and product page; the rest bring their own. */
+export type TemplateFamily = 'classic' | 'glass' | 'editorial' | 'bold' | 'atelier'
 
 export interface Template {
   id: TemplateId
+  /** Missing = classic. */
+  family?: TemplateFamily
+  /** Photo for the template picker, and the backdrop until the shop adds its own. */
+  scene?: string
+  /** Colours of the soft light behind a product. */
+  glow?: [string, string, string]
   name: string
   bestFor: string
   description: string
@@ -70,6 +101,7 @@ export const newSectionId = (type: SectionType) => `${type}-${Date.now().toStrin
 const s = (type: SectionType, props: SectionProps = {}): Section => ({ id: newSectionId(type), type, props })
 
 export const TEMPLATES: Template[] = [
+  ...glassTemplates(s),
   {
     id: 'fresh',
     name: 'Fresh',
@@ -230,14 +262,48 @@ export const TEMPLATES: Template[] = [
 ]
 
 export const getTemplate = (id: string | undefined | null): Template =>
-  TEMPLATES.find(t => t.id === id) ?? TEMPLATES[0]
+  TEMPLATES.find(t => t.id === id) ?? TEMPLATES.find(t => t.id === 'market')!
+
+export const isImmersive = (id: string | undefined | null) => (getTemplate(id).family ?? 'classic') !== 'classic'
+
+/** Fonts a merchant can pick instead of the template's own. */
+export const FONT_CHOICES: Record<string, { css: string; google: string }> = {
+  'Cormorant Garamond': { css: "'Cormorant Garamond', serif", google: 'Cormorant+Garamond:wght@500;600' },
+  'Playfair Display': { css: "'Playfair Display', serif", google: 'Playfair+Display:wght@500;600' },
+  'Bodoni Moda': { css: "'Bodoni Moda', serif", google: 'Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600' },
+  'Fraunces': { css: "'Fraunces', serif", google: 'Fraunces:opsz,wght@9..144,500..700' },
+  'Bricolage Grotesque': { css: "'Bricolage Grotesque', sans-serif", google: 'Bricolage+Grotesque:opsz,wght@12..96,600..800' },
+  'Syne': { css: "'Syne', sans-serif", google: 'Syne:wght@700;800' },
+  'Outfit': { css: "'Outfit', sans-serif", google: 'Outfit:wght@700;800' },
+  'Space Grotesk': { css: "'Space Grotesk', sans-serif", google: 'Space+Grotesk:wght@600;700' },
+  'Manrope': { css: "'Manrope', sans-serif", google: 'Manrope:wght@700;800' },
+}
+export const BODY_FONT_CHOICES: Record<string, { css: string; google: string }> = {
+  'Inter': { css: "'Inter', sans-serif", google: 'Inter:wght@400;500;600;700' },
+  'Hanken Grotesk': { css: "'Hanken Grotesk', sans-serif", google: '' },
+  'Jost': { css: "'Jost', sans-serif", google: 'Jost:wght@300;400;500' },
+}
+
+/** The fonts a design really uses, after the merchant's own choices. */
+export function resolveFonts(design: StoreDesign): Template['fonts'] {
+  const t = getTemplate(design.template)
+  const d = FONT_CHOICES[design.options?.displayFont || '']
+  const b = BODY_FONT_CHOICES[design.options?.bodyFont || '']
+  return {
+    display: d?.css ?? t.fonts.display,
+    body: b?.css ?? t.fonts.body,
+    google: [...t.fonts.google, ...[d?.google, b?.google].filter((g): g is string => !!g)],
+  }
+}
 
 /** What a business sells, chosen at sign-up (also picks the starting template). */
 export const BUSINESS_CATEGORIES = [
   'Fashion & Apparel',
   'Perfume & Fragrance',
   'Beauty & Cosmetics',
+  'Groceries & Provisions',
   'Food & Catering',
+  'Fruit & Healthy Food',
   'Drinks & Juice',
   'Services & Appointments',
   'Electronics & Tech',
@@ -253,12 +319,14 @@ export const BUSINESS_CATEGORIES = [
 /** Suggest a template from the business category chosen at sign-up. */
 export function suggestTemplate(businessCategory?: string | null): TemplateId {
   const c = (businessCategory || '').toLowerCase()
-  if (c.includes('service') || c.includes('salon') || c.includes('repair') || c.includes('tailor')) return 'services'
-  if (c.includes('food') || c.includes('grocer')) return 'kitchen'
-  if (c.includes('fashion') || c.includes('apparel') || c.includes('jewel')) return 'studio'
-  if (c.includes('beauty') || c.includes('cosmetic')) return 'glow'
-  if (c.includes('perfume') || c.includes('fragrance')) return 'maison'
-  if (c.includes('drink') || c.includes('juice') || c.includes('beverage')) return 'fresh'
+  if (c.includes('service') || c.includes('salon') || c.includes('repair') || c.includes('tailor')) return 'glass-night'
+  if (c.includes('grocer') || c.includes('provision')) return 'glass-leaf'
+  if (c.includes('fruit')) return 'glass-tropic'
+  if (c.includes('food')) return 'kitchen'
+  if (c.includes('fashion') || c.includes('apparel') || c.includes('jewel')) return 'glass-ivory'
+  if (c.includes('beauty') || c.includes('cosmetic')) return 'glass-candy'
+  if (c.includes('perfume') || c.includes('fragrance')) return 'glass-amber'
+  if (c.includes('drink') || c.includes('juice') || c.includes('beverage')) return 'glass-ruby'
   return 'market'
 }
 
@@ -287,6 +355,19 @@ export const SECTION_DEFAULTS: Record<SectionType, () => SectionProps> = {
 const SECTION_TYPES = Object.keys(SECTION_INFO) as SectionType[]
 const HEX = /^#[0-9a-fA-F]{6}$/
 
+function normalizeOptions(raw: unknown): DesignOptions {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const bool = (k: 'glass' | 'springBar' | 'parallax' | 'blurIn') => (typeof o[k] === 'boolean' ? (o[k] as boolean) : DEFAULT_OPTIONS[k])
+  const num = (k: 'blur' | 'tint', max: number) =>
+    typeof o[k] === 'number' && Number.isFinite(o[k]) ? Math.min(max, Math.max(0, o[k] as number)) : DEFAULT_OPTIONS[k]
+  return {
+    displayFont: typeof o.displayFont === 'string' && o.displayFont in FONT_CHOICES ? o.displayFont : '',
+    bodyFont: typeof o.bodyFont === 'string' && o.bodyFont in BODY_FONT_CHOICES ? o.bodyFont : '',
+    glass: bool('glass'), blur: num('blur', 40), tint: num('tint', 100),
+    springBar: bool('springBar'), parallax: bool('parallax'), blurIn: bool('blurIn'),
+  }
+}
+
 /** Read whatever is stored and return a valid design, or null for "classic". */
 export function normalizeDesign(raw: unknown): StoreDesign | null {
   if (!raw || typeof raw !== 'object') return null
@@ -304,12 +385,13 @@ export function normalizeDesign(raw: unknown): StoreDesign | null {
   return {
     template: template.id,
     accent: typeof r.accent === 'string' && HEX.test(r.accent) ? r.accent : '',
+    options: normalizeOptions(r.options),
     sections: sections.length ? sections : template.defaultSections(),
   }
 }
 
 export function designForTemplate(id: TemplateId): StoreDesign {
-  return { template: id, accent: '', sections: getTemplate(id).defaultSections() }
+  return { template: id, accent: '', options: normalizeOptions(null), sections: getTemplate(id).defaultSections() }
 }
 
 /** Black or white text, whichever reads better on the colour. */
@@ -324,7 +406,7 @@ export function inkOn(hex: string): string {
 
 const loadedFonts = new Set<string>()
 /** Load a template's Google fonts once. */
-export function ensureTemplateFonts(t: Template) {
+export function ensureTemplateFonts(t: { fonts: Template['fonts'] }) {
   if (typeof document === 'undefined') return
   const missing = t.fonts.google.filter(f => !loadedFonts.has(f))
   if (!missing.length) return

@@ -58,7 +58,7 @@ export default function Image({
             onError={handleError}
             loading={priority ? 'eager' : 'lazy'}
             decoding={priority ? 'sync' : 'async'}
-            className={`w-full h-full transition-opacity duration-500 ease-out ${
+            className={`w-full h-full [object-fit:inherit] [object-position:inherit] transition-opacity duration-500 ease-out ${
               isLoaded || priority ? 'opacity-100' : 'opacity-0'
             }`}
             {...props}

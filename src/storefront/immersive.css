@@ -1,0 +1,49 @@
+/* Liquid glass surfaces. Variables are set per shop by useImmersiveScope. */
+.g-pill {
+  background: rgb(var(--g-pill) / var(--g-pill-a));
+  backdrop-filter: blur(var(--g-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(180%);
+  border: 1px solid rgb(255 255 255 / 0.42);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 30px rgb(0 0 0 / 0.18);
+  color: #fff;
+}
+.g-sheet {
+  background: rgb(var(--g-sheet) / var(--g-sheet-a));
+  backdrop-filter: blur(var(--g-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(160%);
+  border-top: 1px solid rgb(255 255 255 / 0.5);
+  box-shadow: 0 -14px 44px rgb(0 0 0 / 0.22);
+}
+.g-card { background: var(--sf-surface); border: 1px solid var(--g-card-line); }
+.g-press { transition: transform 120ms ease-out, filter 120ms ease-out; }
+.g-press:active { transform: scale(0.96); filter: brightness(1.1); }
+.g-scope a:focus-visible, .g-scope button:focus-visible, .g-scope summary:focus-visible, .g-scope form:focus-within {
+  outline: 2px solid var(--g-accent-text);
+  outline-offset: 2px;
+}
+.g-wa {
+  background: linear-gradient(160deg, #1fa855, #0f7f6c);
+  color: #fff;
+  box-shadow: 0 10px 26px rgb(15 127 80 / 0.4);
+}
+.g-noscroll { scrollbar-width: none; }
+.g-noscroll::-webkit-scrollbar { display: none; }
+
+@keyframes g-pulse { 0% { transform: scale(1); opacity: 0.55 } 40%, 100% { transform: scale(1.5); opacity: 0 } }
+.g-pulse::before {
+  content: ''; position: absolute; inset: 0; border-radius: 999px; background: #1fa855; z-index: -1;
+  animation: g-pulse 4s ease-out infinite;
+}
+@keyframes g-drift { from { transform: translate3d(-4%, -3%, 0) scale(1) } to { transform: translate3d(5%, 4%, 0) scale(1.12) } }
+.g-blob { position: absolute; border-radius: 999px; filter: blur(60px); animation: g-drift 8s ease-in-out infinite alternate; }
+
+/* Bold: thick outlines and hard shadows */
+.b-box { border: 2px solid #0f0f0f; box-shadow: 4px 4px 0 #0f0f0f; }
+.b-press { transition: transform 100ms, box-shadow 100ms; }
+.b-press:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 #0f0f0f; }
+.b-sections .border { border-width: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .g-pulse::before, .g-blob { animation: none; }
+  .g-press:active, .b-press:active { transform: none; }
+}

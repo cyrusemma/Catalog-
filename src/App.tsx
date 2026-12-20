@@ -12,7 +12,7 @@ import { supabase } from './lib/supabase'
 import type { Session } from '@supabase/supabase-js'
 import { syncOfflineOrders } from './lib/offlineOrders'
 import { motion, AnimatePresence } from 'framer-motion'
-import { StoreContext } from './contexts/StoreContext'
+import { StoreContext, useStoreContext } from './contexts/StoreContext'
 import type { StoreContextValue } from './contexts/StoreContext'
 import { useDynamicPWA } from './hooks/useDynamicPWA'
 import { Store, MessageCircle } from 'lucide-react'
@@ -40,7 +40,7 @@ import { useSignInStore } from './store/signInStore'
 import { useCustomerSession } from './hooks/useCustomerSession'
 import { applyTheme, initialColor, normalizeColorTheme, useThemeStore } from './store/themeStore'
 import { useManagedStore } from './store/managedStoreStore'
-import { normalizeDesign } from './storefront/design'
+import { isImmersive, normalizeDesign } from './storefront/design'
 import PushPromptModal from './components/ui/PushPromptModal'
 import DealsOptInSync from './components/ui/DealsOptInSync'
 import AccountDeletionRestoreModal from './components/ui/AccountDeletionRestoreModal'
@@ -70,6 +70,7 @@ import { recordLastVisitedStore } from './lib/authRedirect'
 const BecomeMerchant = lazy(() => import('./pages/BecomeMerchant'))
 import OfflineGame from './pages/OfflineGame'
 const MerchantDashboard = lazy(() => import('./pages/merchant/MerchantDashboard'))
+const ImmersiveProduct = lazy(() => import('./storefront/ImmersiveProduct'))
 const MerchantDesign = lazy(() => import('./pages/merchant/MerchantDesign'))
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
@@ -677,6 +678,17 @@ function MerchantStorefrontLayout({ children }: { children: React.ReactNode }) {
     '/wishlist',
   ].some(suffix => location.pathname.endsWith(suffix))
 
+  // Glass-style templates draw their own header, tab bar and footer.
+  if (!isMerchantAppView && ctxValue.design && isImmersive(ctxValue.design.template)) {
+    return (
+      <StoreContext.Provider value={ctxValue}>
+        {children}
+        <SignInModal open={signInOpen} onClose={closeSignIn} reason={signInReason ?? undefined} />
+        <ToastContainer />
+      </StoreContext.Provider>
+    )
+  }
+
   return (
     <StoreContext.Provider value={ctxValue}>
       <div className="flex flex-col min-h-dvh overflow-x-hidden">
@@ -703,6 +715,12 @@ function MerchantStorefrontLayout({ children }: { children: React.ReactNode }) {
     </StoreContext.Provider>
   )
 
+}
+
+/** A shop's product page: glass-style templates bring their own, others use the standard one. */
+function StoreProduct() {
+  const { design } = useStoreContext()
+  return design && isImmersive(design.template) ? <ImmersiveProduct design={design} /> : <ProductDetail />
 }
 
 function AnimatedRoutes() {
@@ -735,7 +753,7 @@ function AnimatedRoutes() {
         <Route path="/feedback" element={<StorefrontLayout><Feedback /></StorefrontLayout>} />
         {/* Merchant storefronts — fully isolated tenant surface, no global nav */}
         <Route path="/s/:storeSlug" element={<MerchantStorefrontLayout><StoreFront /></MerchantStorefrontLayout>} />
-        <Route path="/s/:storeSlug/product/:id" element={<MerchantStorefrontLayout><ProductDetail /></MerchantStorefrontLayout>} />
+        <Route path="/s/:storeSlug/product/:id" element={<MerchantStorefrontLayout><StoreProduct /></MerchantStorefrontLayout>} />
         <Route path="/s/:storeSlug/cart" element={<MerchantStorefrontLayout><Cart /></MerchantStorefrontLayout>} />
         <Route path="/s/:storeSlug/wishlist" element={<MerchantStorefrontLayout><Wishlist /></MerchantStorefrontLayout>} />
         <Route path="/sell" element={<StorefrontLayout><BecomeMerchant /></StorefrontLayout>} />

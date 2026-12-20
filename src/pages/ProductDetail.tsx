@@ -905,7 +905,7 @@ function StarDisplay({ rating, size = 14 }: { rating: number; size?: number }) {
   )
 }
 
-function ProductReviewsSection({
+export function ProductReviewsSection({
   productId,
   storeId,
 }: {

@@ -10,7 +10,7 @@ import Image from '../components/ui/Image'
 import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
 import { effectivePrice } from '../lib/utils'
 import type { Product } from '../types'
-import { ensureTemplateFonts, getTemplate, inkOn, type Section, type StoreDesign, type Template } from './design'
+import { ensureTemplateFonts, getTemplate, inkOn, resolveFonts, type Section, type StoreDesign, type Template } from './design'
 
 export interface StorePageStore {
   name: string
@@ -27,7 +27,7 @@ export interface StorePageStore {
   minimum_order_amount?: number | null
 }
 
-interface StorePageProps {
+export interface StorePageProps {
   design: StoreDesign
   store: StorePageStore
   products: Product[] | undefined
@@ -40,7 +40,7 @@ interface StorePageProps {
   belowHero?: ReactNode
 }
 
-const stripHtml = (html: string) => (html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
+export const stripHtml = (html: string) => (html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
 
 function socialHref(value: string, base: string) {
   const v = value.trim()
@@ -49,7 +49,7 @@ function socialHref(value: string, base: string) {
 
 // ─── Shared context passed to every section ─────────────────────────────────
 
-interface Ctx {
+export interface Ctx {
   t: Template
   store: StorePageStore
   products: Product[]
@@ -59,7 +59,7 @@ interface Ctx {
   formatPrice: (n: number) => string
 }
 
-function Heading({ ctx, as: Tag = 'h2', className = '', children }: { ctx: Ctx; as?: 'h1' | 'h2' | 'h3'; className?: string; children: ReactNode }) {
+export function Heading({ ctx, as: Tag = 'h2', className = '', children }: { ctx: Ctx; as?: 'h1' | 'h2' | 'h3'; className?: string; children: ReactNode }) {
   const hs = ctx.t.headingStyle
   return (
     <Tag
@@ -82,15 +82,15 @@ function ProductLink({ ctx, product, className, style, children }: { ctx: Ctx; p
   return <Link to={`/s/${ctx.store.slug}/product/${product.id}`} className={className} style={style}>{children}</Link>
 }
 
-const soldOut = (p: Product) => p.stock_status === 'out_of_stock'
+export const soldOut = (p: Product) => p.stock_status === 'out_of_stock'
 
 /** wa.me link to the store with a message typed in, or undefined without a number. */
-function waLink(store: StorePageStore, message: string) {
+export function waLink(store: StorePageStore, message: string) {
   const n = store.whatsapp_number?.replace(/\D/g, '')
   return n ? `https://wa.me/${n}?text=${encodeURIComponent(message)}` : undefined
 }
 
-function Hint({ children }: { children: ReactNode }) {
+export function Hint({ children }: { children: ReactNode }) {
   return (
     <div className="mx-4 my-6 rounded-[var(--sf-radius)] border border-dashed border-[var(--sf-border)] p-5 text-center text-sm text-[var(--sf-muted)]">
       {children}
@@ -541,7 +541,7 @@ function Catalog({ ctx, section }: { ctx: Ctx; section: Section }) {
   )
 }
 
-function About({ ctx, section }: { ctx: Ctx; section: Section }) {
+export function About({ ctx, section }: { ctx: Ctx; section: Section }) {
   const img = ctx.store.hero_images?.[1]
   if (!section.props.text) return null
   return (
@@ -559,12 +559,12 @@ function About({ ctx, section }: { ctx: Ctx; section: Section }) {
   )
 }
 
-function Hours({ ctx, section }: { ctx: Ctx; section: Section }) {
+export function Hours({ ctx, section }: { ctx: Ctx; section: Section }) {
   const { store } = ctx
   const rows = [
     store.operating_hours && { Icon: Clock, label: 'Opening hours', value: store.operating_hours },
-    ctx.t.id !== 'services' && store.delivery_fee != null && { Icon: Truck, label: 'Delivery', value: Number(store.delivery_fee) > 0 ? `From ${ctx.formatPrice(Number(store.delivery_fee))}` : 'Free delivery' },
-    ctx.t.id !== 'services' && !!store.minimum_order_amount && Number(store.minimum_order_amount) > 0 && { Icon: Receipt, label: 'Minimum order', value: ctx.formatPrice(Number(store.minimum_order_amount)) },
+    ctx.t.products !== 'services' && store.delivery_fee != null && { Icon: Truck, label: 'Delivery', value: Number(store.delivery_fee) > 0 ? `From ${ctx.formatPrice(Number(store.delivery_fee))}` : 'Free delivery' },
+    ctx.t.products !== 'services' && !!store.minimum_order_amount && Number(store.minimum_order_amount) > 0 && { Icon: Receipt, label: 'Minimum order', value: ctx.formatPrice(Number(store.minimum_order_amount)) },
     section.props.location && { Icon: MapPin, label: 'Find us', value: section.props.location },
   ].filter(Boolean) as { Icon: typeof Clock; label: string; value: string }[]
 
@@ -587,7 +587,7 @@ function Hours({ ctx, section }: { ctx: Ctx; section: Section }) {
   )
 }
 
-function Faq({ ctx, section }: { ctx: Ctx; section: Section }) {
+export function Faq({ ctx, section }: { ctx: Ctx; section: Section }) {
   const items = (section.props.items || []).filter(i => i.q.trim())
   if (!items.length) return null
   return (
@@ -609,7 +609,7 @@ function Faq({ ctx, section }: { ctx: Ctx; section: Section }) {
   )
 }
 
-function Contact({ ctx, section }: { ctx: Ctx; section: Section }) {
+export function Contact({ ctx, section }: { ctx: Ctx; section: Section }) {
   const { store } = ctx
   const wa = waLink(store, `Hi ${store.name}, `)
   const socials = [
@@ -660,7 +660,10 @@ export default function StorePage({ design, store, products, loading = false, pr
   const formatPrice = useCurrencyFormatter()
   const scope = `sf-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
 
-  useEffect(() => { ensureTemplateFonts(t) }, [t])
+  const fonts = resolveFonts(design)
+  const fontKey = fonts.google.join('|')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { ensureTemplateFonts({ fonts }) }, [fontKey])
 
   const ctx: Ctx = {
     t,
@@ -672,7 +675,7 @@ export default function StorePage({ design, store, products, loading = false, pr
     price: p => formatPrice(effectivePrice(p)),
   }
 
-  const base = `font-family:${t.fonts.body};--sf-display:${t.fonts.display};--sf-radius:${t.radius}px;`
+  const base = `font-family:${fonts.body};--sf-display:${fonts.display};--sf-radius:${t.radius}px;`
   const light = cssVars(t, design.accent, 'light')
   const dark = cssVars(t, design.accent, 'dark')
   const css = forceMode
