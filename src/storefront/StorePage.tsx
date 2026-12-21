@@ -10,7 +10,7 @@ import Image from '../components/ui/Image'
 import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
 import { effectivePrice } from '../lib/utils'
 import type { Product } from '../types'
-import { ensureTemplateFonts, getTemplate, inkOn, paletteFor, resolveFonts, sectionImage, type Section, type StoreDesign, type Template } from './design'
+import { ensureTemplateFonts, templateFor, inkOn, paletteFor, resolveFonts, sectionImage, type Section, type StoreDesign, type Template } from './design'
 
 export interface StorePageStore {
   name: string
@@ -543,7 +543,7 @@ function Catalog({ ctx, section }: { ctx: Ctx; section: Section }) {
 
 export function About({ ctx, section }: { ctx: Ctx; section: Section }) {
   const img = sectionImage(section.props.image, ctx.store.hero_images?.[1])
-  if (!section.props.text) return null
+  if (!section.props.text?.trim()) return ctx.preview ? <Hint>Write a few lines about your shop here. It stays hidden until you do.</Hint> : null
   return (
     <section className={`pt-16 px-4 max-w-6xl mx-auto grid gap-8 items-center ${img ? 'md:grid-cols-2' : ''}`}>
       {img && (
@@ -692,7 +692,7 @@ function cssVars(design: StoreDesign, mode: 'light' | 'dark') {
 }
 
 export default function StorePage({ design, store, products, loading = false, preview = false, forceMode, belowHero }: StorePageProps) {
-  const t = getTemplate(design.template)
+  const t = templateFor(design)
   const formatPrice = useCurrencyFormatter()
   const scope = `sf-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
 

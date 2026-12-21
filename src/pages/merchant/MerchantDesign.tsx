@@ -2,24 +2,27 @@
  * "Design your shop": pick a template, set colours, fonts and glass effects, and
  * arrange the page's sections, with a live phone preview. Saves to stores.design.
  */
-import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   CaretLeft, ArrowSquareOut, ArrowUp, ArrowDown, Eye, EyeSlash, CaretDown, Trash, Plus, Check, Sun, Moon, CircleNotch, Info, DeviceMobile, Desktop,
+  MagicWand, ArrowCounterClockwise, ArrowClockwise, Copy,
 } from '@phosphor-icons/react'
 import { supabase } from '../../lib/supabase'
 import { useMerchantScope } from '../../hooks/useMerchantScope'
 import ManagingBanner from '../../components/admin/ManagingBanner'
 import StoreView from '../../storefront/StoreView'
 import PreviewFrame from '../../storefront/PreviewFrame'
-import { sampleKind, samplePictures, sampleProductRows, sampleProducts, type SampleKind } from '../../storefront/samples'
+import { sampleProductRows, sampleProducts, type SampleKind } from '../../storefront/samples'
 import { GalleryField, PhotoField } from './DesignPhotos'
+import SetupGuide, { TemplateThumb } from './SetupGuide'
 import {
-  TEMPLATES, FONT_CHOICES, BODY_FONT_CHOICES, DEFAULT_OPTIONS, NO_IMAGE, REPEATABLE, paletteFor, sectionImage, type DesignOptions, SECTION_INFO, SECTION_DEFAULTS, designForTemplate, ensureTemplateFonts, getTemplate, newSectionId,
+  TEMPLATES, FONT_CHOICES, BODY_FONT_CHOICES, DEFAULT_OPTIONS, NO_IMAGE, REPEATABLE, PHOTO_SHAPES, paletteFor, sectionImage, type DesignOptions, type PhotoShape, SECTION_INFO, designForTemplate, ensureTemplateFonts, getTemplate, newSectionId,
   normalizeDesign, suggestTemplate, type Section, type SectionProps, type SectionType, type StoreDesign, type TemplateId,
 } from '../../storefront/design'
+import { COLOR_THEMES, FONT_PAIRS, PAGE_LAYOUTS, applyLayout, businessFromCategory, getBusiness, sectionFor, samplesFor } from '../../storefront/presets'
 import type { Product } from '../../types'
 
 const ACCENT_PRESETS = ['#E8601C', '#B83A1E', '#8E6B38', '#D3263A', '#B4507A', '#2459D8', '#0F8A6A', '#6B4BC8']
@@ -204,19 +207,23 @@ export default function MerchantDesign() {
   const [saving, setSaving] = useState(false)
   const [isNew, setIsNew] = useState(false)
   const [pickedGroup, setPickedGroup] = useState<'glass' | 'classic' | null>(null)
+  const [guideOpen, setGuideOpen] = useState(false)
+  const [params, setParams] = useSearchParams()
 
   // Start from the saved design, or a template suggested by the business type
   useEffect(() => {
     if (!store || draft) return
     const saved = normalizeDesign(store.design)
-    const initial = saved ?? designForTemplate(suggestTemplate(store.business_category))
+    const initial = saved ?? { ...designForTemplate(suggestTemplate(store.business_category)), business: businessFromCategory(store.business_category).id }
     setDraft(initial)
     setIsNew(!saved)
+    // New shops start with the setup guide; anyone can reopen it later.
+    if (params.get('guide') || (!saved && !sessionStorage.getItem(`guide-closed-${store.id}`))) setGuideOpen(true)
     setSavedJson(saved ? JSON.stringify(saved) : '')
     const details = { name: store.name || '', tagline: store.tagline || '', logo_url: store.logo_url || '' }
     setInfo(details)
     setSavedInfo(JSON.stringify(details))
-  }, [store, draft])
+  }, [store, draft, params])
 
   // Load every template's fonts so the picker shows each one's real type
   useEffect(() => { TEMPLATES.forEach(ensureTemplateFonts) }, [])
@@ -236,6 +243,66 @@ export default function MerchantDesign() {
   const options = draft?.options ?? DEFAULT_OPTIONS
   const setOption = (patch: Partial<DesignOptions>) => setDraft(d => d && { ...d, options: { ...(d.options ?? DEFAULT_OPTIONS), ...patch } })
   const presentTypes = useMemo(() => new Set(draft?.sections.map(s => s.type)), [draft])
+
+  // ── Undo / redo: snapshots of the design and shop details, a pause apart ──
+  const hist = useRef({ past: [] as string[], future: [] as string[], committed: '', timer: 0, applying: false })
+  const [, bump] = useState(0)
+  const snapshot = draft && info ? JSON.stringify({ draft, info }) : ''
+  useEffect(() => {
+    const h = hist.current
+    if (!snapshot) return
+    if (!h.committed || h.applying) { h.committed = snapshot; h.applying = false; return }
+    if (snapshot === h.committed) return
+    h.timer = window.setTimeout(() => {
+      h.past.push(h.committed)
+      if (h.past.length > 60) h.past.shift()
+      h.future = []
+      h.committed = snapshot
+      bump(n => n + 1)
+    }, 450)
+    return () => window.clearTimeout(h.timer)
+  }, [snapshot])
+  const restore = (json: string) => {
+    const v = JSON.parse(json) as { draft: StoreDesign; info: NonNullable<typeof info> }
+    hist.current.applying = true
+    setDraft(v.draft)
+    setInfo(v.info)
+    setSectionsTouched(true)
+  }
+  const pending = !!snapshot && snapshot !== hist.current.committed
+  const canUndo = hist.current.past.length > 0 || pending
+  const canRedo = hist.current.future.length > 0 && !pending
+  const undo = () => {
+    const h = hist.current
+    window.clearTimeout(h.timer)
+    if (pending) { h.past.push(h.committed); h.committed = snapshot }
+    const prev = h.past.pop()
+    if (!prev) return
+    h.future.push(h.committed)
+    h.committed = prev
+    restore(prev)
+  }
+  const redo = () => {
+    const h = hist.current
+    const nextSnap = h.future.pop()
+    if (!nextSnap || pending) return
+    h.past.push(h.committed)
+    h.committed = nextSnap
+    restore(nextSnap)
+  }
+  const keys = useRef({ undo, redo, off: false })
+  keys.current = { undo, redo, off: guideOpen }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (keys.current.off || !(e.ctrlKey || e.metaKey) || (e.key.toLowerCase() !== 'z' && e.key.toLowerCase() !== 'y')) return
+      const el = e.target as HTMLElement
+      if (el.closest('input, textarea, select, [contenteditable]')) return
+      e.preventDefault()
+      if (e.key.toLowerCase() === 'y' || e.shiftKey) keys.current.redo(); else keys.current.undo()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   if (scope.adminWithoutStore) return <Navigate to="/admin/approvals" replace />
 
@@ -269,17 +336,33 @@ export default function MerchantDesign() {
   })
 
   const addSection = (type: SectionType) => {
-    const sec: Section = { id: newSectionId(type), type, props: SECTION_DEFAULTS[type]() }
-    if (type === 'banner') sec.props.image = samplePictures(sampleKind(draft.template))[0]
-    updateSections(list => [...list, sec])
+    const sec = sectionFor(type, draft)
+    // Add before the WhatsApp button, which reads best at the end.
+    updateSections(list => {
+      const end = list.findIndex(x => x.type === 'contact')
+      return end < 0 ? [...list, sec] : [...list.slice(0, end), sec, ...list.slice(end)]
+    })
     setOpen(sec.id)
+    setTimeout(() => document.getElementById(`edit-${sec.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
   }
 
-  const save = async () => {
-    if (!info.name.trim()) { toast.error('Give your shop a name first.'); return }
+  const duplicate = (sec: Section) => {
+    const copy: Section = { ...sec, id: newSectionId(sec.type), props: JSON.parse(JSON.stringify(sec.props)) }
+    updateSections(list => { const i = list.findIndex(x => x.id === sec.id); return [...list.slice(0, i + 1), copy, ...list.slice(i + 1)] })
+    setOpen(copy.id)
+  }
+
+  const save = async (next?: { design: StoreDesign; info: NonNullable<typeof info> }) => {
+    const design = next?.design ?? draft
+    const details0 = next?.info ?? info
+    if (!details0.name.trim()) { toast.error('Give your shop a name first.'); return }
     setSaving(true)
-    const details = infoDirty ? { name: info.name.trim(), tagline: info.tagline.trim() || null, logo_url: info.logo_url || null } : {}
-    const { error } = await supabase.from('stores').update({ design: draft, ...details }).eq('id', store.id)
+    const changed = JSON.stringify(details0) !== savedInfo
+    const details = changed ? { name: details0.name.trim(), tagline: details0.tagline.trim() || null, logo_url: details0.logo_url || null } : {}
+    const category = getBusiness(design.business)?.category
+    const { error } = await supabase.from('stores').update({
+      design, ...details, ...(category && category !== store.business_category ? { business_category: category } : {}),
+    }).eq('id', store.id)
     setSaving(false)
     if (error) {
       const missingColumn = /design/i.test(error.message) && /column|schema/i.test(error.message)
@@ -288,16 +371,36 @@ export default function MerchantDesign() {
         : `Couldn’t save your design: ${error.message}`)
       return
     }
-    setSavedJson(JSON.stringify(draft))
-    setSavedInfo(JSON.stringify(info))
+    setSavedJson(JSON.stringify(design))
+    setSavedInfo(JSON.stringify(details0))
     setIsNew(false)
     qc.invalidateQueries({ queryKey: ['store', store.slug] })
-    toast.success('Design saved. Your shop is updated.')
+    qc.invalidateQueries({ queryKey: ['design-store', scope.key] })
+    toast.success(next ? 'Your shop is live with its new design.' : 'Design saved. Your shop is updated.', {
+      action: { label: 'View shop', onClick: () => window.open(`/s/${store.slug}`, '_blank', 'noopener') },
+    })
   }
+
+  const applyGuide = async (design: StoreDesign, logo: string, publish: boolean) => {
+    const nextInfo = { ...info, logo_url: logo }
+    setDraft(design)
+    setInfo(nextInfo)
+    setSectionsTouched(true)
+    setPickedGroup(null)
+    setOpen(null)
+    if (params.get('guide')) { params.delete('guide'); setParams(params, { replace: true }) }
+    if (publish) await save({ design, info: nextInfo })
+    else toast.success('Here’s your shop. Change anything you like, then press Publish.', { duration: 7000 })
+    setGuideOpen(false)
+    setMobileTab(publish ? 'preview' : 'edit')
+  }
+
+  const applyPreset = (patch: Partial<StoreDesign>, opt?: Partial<DesignOptions>) =>
+    setDraft(d => d && { ...d, ...patch, options: { ...(d.options ?? DEFAULT_OPTIONS), ...opt } })
 
   const addSamples = async () => {
     setAddingSamples(true)
-    const { error } = await supabase.from('products').insert(sampleProductRows(draft.template, store.id))
+    const { error } = await supabase.from('products').insert(sampleProductRows(draft.template, store.id, samples))
     setAddingSamples(false)
     if (error) { toast.error(`Couldn’t add the samples: ${error.message}`); return }
     qc.invalidateQueries({ queryKey: ['design-product-count', store.id] })
@@ -316,9 +419,9 @@ export default function MerchantDesign() {
     setTimeout(() => document.getElementById(`edit-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
   }
 
-  const samples = sampleKind(draft.template)
+  const samples = samplesFor(draft)
   const showingSamples = !!products && products.length === 0
-  const previewProducts = showingSamples ? sampleProducts(draft.template) : products
+  const previewProducts = showingSamples ? sampleProducts(draft.template, samples) : products
 
   const previewStore = {
     name: info.name || store.name,
@@ -351,12 +454,20 @@ export default function MerchantDesign() {
             <h1 className="font-display font-bold text-base leading-tight truncate">Design your shop</h1>
             <p className="text-xs text-dark-800/55 dark:text-white/50 truncate">{dirty ? 'Unsaved changes' : isNew ? 'Not published yet' : 'All changes saved'}</p>
           </div>
+          <button type="button" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)"
+            className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-cream-100 dark:hover:bg-white/5 disabled:opacity-30">
+            <ArrowCounterClockwise size={18} />
+          </button>
+          <button type="button" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"
+            className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-cream-100 dark:hover:bg-white/5 disabled:opacity-30">
+            <ArrowClockwise size={18} />
+          </button>
           <a href={`/s/${store.slug}`} target="_blank" rel="noopener noreferrer" className="hidden sm:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl text-sm font-medium hover:bg-cream-100 dark:hover:bg-white/5">
             View shop <ArrowSquareOut size={15} />
           </a>
           <button
             type="button"
-            onClick={save}
+            onClick={() => save()}
             disabled={(!dirty && !isNew) || saving}
             className="h-10 px-4 rounded-xl bg-brand-400 hover:bg-brand-500 text-white text-sm font-semibold disabled:opacity-40 inline-flex items-center gap-2"
           >
@@ -381,6 +492,15 @@ export default function MerchantDesign() {
         {/* ── Controls ─────────────────────────────────────────────────── */}
         <div className={`${mobileTab === 'edit' ? 'block' : 'hidden'} lg:block relative lg:w-[440px] lg:flex-shrink-0 lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:border-r border-cream-200 dark:border-white/10`}>
           <div className="p-4 sm:p-5 space-y-8 pb-28">
+            <button type="button" onClick={() => setGuideOpen(true)}
+              className="w-full text-left flex items-center gap-3.5 rounded-2xl bg-gradient-to-br from-brand-400/15 to-brand-400/5 border border-brand-400/30 p-4 hover:border-brand-400/60">
+              <span className="w-11 h-11 rounded-xl bg-brand-400 text-white flex items-center justify-center flex-shrink-0"><MagicWand size={22} weight="fill" /></span>
+              <span className="min-w-0">
+                <span className="block font-semibold">Set up with a few questions</span>
+                <span className="block text-sm text-dark-800/65 dark:text-white/60">Tell us what you sell and add your photos. We build the page for you.</span>
+              </span>
+            </button>
+
             {/* Shop details */}
             <section className="space-y-3">
               <h2 className="font-semibold">Your shop</h2>
@@ -432,18 +552,7 @@ export default function MerchantDesign() {
                       aria-pressed={selected}
                       className={`text-left rounded-2xl border-2 overflow-hidden transition-colors ${selected ? 'border-brand-400' : 'border-transparent hover:border-cream-200 dark:hover:border-white/15'}`}
                     >
-                      {t.scene ? (
-                        <img src={t.scene} alt="" loading="lazy" className="block w-full h-36 object-cover object-top" />
-                      ) : (
-                        <div className="h-36 px-3 py-3 flex flex-col justify-between" style={{ background: t.light.bg, color: t.light.text }}>
-                          <span className="text-4xl leading-none" style={{ fontFamily: t.fonts.display, textTransform: t.headingStyle?.textTransform, fontStretch: t.headingStyle?.fontStretch, fontWeight: t.headingStyle?.fontWeight }}>
-                            Aa
-                          </span>
-                          <span className="flex gap-1">
-                            {[t.light.accent, t.light.text, t.dark.bg].map(c => <span key={c} className="w-4 h-4 rounded-full border border-black/10" style={{ background: c }} />)}
-                          </span>
-                        </div>
-                      )}
+                      <TemplateThumb t={t} />
                       <div className="px-3 py-2 bg-white dark:bg-dark-800">
                         <p className="text-sm font-semibold flex items-center gap-1">{t.name}{selected && <Check size={13} weight="bold" className="text-brand-500" />}</p>
                         <p className="text-xs text-dark-800/55 dark:text-white/50 truncate">{t.bestFor}</p>
@@ -459,6 +568,26 @@ export default function MerchantDesign() {
                   Use {template.name}’s suggested sections instead
                 </button>
               )}
+            </section>
+
+            {/* Colour themes */}
+            <section>
+              <h2 className="font-semibold mb-1">Colour themes</h2>
+              <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">A main colour and background that go together. Tap one to try it.</p>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {COLOR_THEMES.map(th => {
+                  const on = draft.accent === th.accent && options.background === th.background
+                  return (
+                    <button key={th.name} type="button" aria-pressed={on} onClick={() => applyPreset({ accent: th.accent }, { background: th.background })}
+                      className={`rounded-xl border-2 p-1.5 text-left ${on ? 'border-brand-400' : 'border-cream-200 dark:border-white/10'}`}>
+                      <span className="flex items-end h-10 rounded-lg p-1.5 border border-black/5" style={{ background: th.background }}>
+                        <span className="h-3.5 w-8 rounded-full" style={{ background: th.accent }} />
+                      </span>
+                      <span className="block mt-1 px-0.5 text-xs font-medium truncate">{th.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </section>
 
             {/* Colour */}
@@ -501,7 +630,20 @@ export default function MerchantDesign() {
 
             {/* Fonts */}
             <section>
-              <h2 className="font-semibold mb-3">Fonts</h2>
+              <h2 className="font-semibold mb-1">Fonts</h2>
+              <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">Pick a ready-made pair, or choose each one below.</p>
+              <div className="grid grid-cols-3 gap-2 mb-4">
+                {FONT_PAIRS.map(fp => {
+                  const on = options.displayFont === fp.display && options.bodyFont === fp.body
+                  return (
+                    <button key={fp.name} type="button" aria-pressed={on} onClick={() => setOption({ displayFont: fp.display, bodyFont: fp.body })}
+                      className={`rounded-xl border-2 px-2 py-2.5 text-center ${on ? 'border-brand-400' : 'border-cream-200 dark:border-white/10'}`}>
+                      <span className="block text-2xl leading-none truncate" style={{ fontFamily: FONT_CHOICES[fp.display]?.css }}>Aa</span>
+                      <span className="block mt-1.5 text-xs font-medium" style={{ fontFamily: BODY_FONT_CHOICES[fp.body]?.css }}>{fp.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <Field label="Headings">
                   <select className={field} value={options.displayFont || ''} onChange={e => setOption({ displayFont: e.target.value })}>
@@ -517,6 +659,27 @@ export default function MerchantDesign() {
                 </Field>
               </div>
             </section>
+
+            {/* Product photos */}
+            {!['menu', 'services'].includes(template.products) && (
+              <section>
+                <h2 className="font-semibold mb-1">Product photo shape</h2>
+                <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">Tall suits clothes and bottles; square suits food and gadgets.</p>
+                <div className="flex flex-wrap gap-2">
+                  {([['', 'Template’s own'], ...Object.entries(PHOTO_SHAPES).map(([k, v]) => [k, v.label])] as [PhotoShape, string][]).map(([k, label]) => {
+                    const on = (options.photoShape || '') === k
+                    const ratio = k ? PHOTO_SHAPES[k as Exclude<PhotoShape, ''>].ratio : template.imageRatio
+                    return (
+                      <button key={k || 'own'} type="button" aria-pressed={on} onClick={() => setOption({ photoShape: k })}
+                        className={`h-11 pl-2 pr-3 rounded-xl border text-sm font-medium inline-flex items-center gap-2 ${on ? 'border-dark-800 dark:border-white' : 'border-cream-200 dark:border-white/15'}`}>
+                        <span className="h-7 flex items-center"><span className="block h-full bg-cream-300 dark:bg-white/25 rounded-[3px]" style={{ aspectRatio: ratio }} /></span>
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+            )}
 
             {template.family === 'glass' && (
               <section>
@@ -536,6 +699,19 @@ export default function MerchantDesign() {
             <section>
               <h2 className="font-semibold mb-1">Sections</h2>
               <p className="text-sm text-dark-800/60 dark:text-white/55 mb-3">Top to bottom, the order they appear on your page. You can also tap any part of the preview to edit it.</p>
+              <p className={labelCls}>Start from a layout</p>
+              <div className="flex gap-2 overflow-x-auto pb-3 -mx-1 px-1 scrollbar-hide">
+                {PAGE_LAYOUTS.map(l => (
+                  <button key={l.id} type="button" onClick={() => updateSections(() => applyLayout(draft, l))}
+                    className="flex-shrink-0 w-36 rounded-xl border border-cream-200 dark:border-white/10 bg-white dark:bg-dark-800 p-2.5 text-left hover:border-dark-800/40 dark:hover:border-white/40">
+                    <span className="flex flex-col gap-0.5 mb-2" aria-hidden="true">
+                      {l.sections.slice(0, 6).map((x, i) => <span key={i} className={`block h-1.5 rounded-full ${x === 'catalog' ? 'bg-brand-400 w-full' : x === 'hero' ? 'bg-dark-800/50 dark:bg-white/50 w-full h-2.5' : 'bg-cream-300 dark:bg-white/20 w-3/4'}`} />)}
+                    </span>
+                    <span className="block text-sm font-semibold">{l.name}</span>
+                    <span className="block text-xs text-dark-800/55 dark:text-white/50 truncate">{l.hint}</span>
+                  </button>
+                ))}
+              </div>
               <ul className="space-y-2">
                 {draft.sections.map((sec, i) => {
                   const meta = SECTION_INFO[sec.type]
@@ -576,12 +752,19 @@ export default function MerchantDesign() {
                             noHeroButton={template.family === 'glass' || template.family === 'bold'}
                             onChange={props => updateSections(list => list.map(x => (x.id === sec.id ? { ...x, props } : x)))}
                           />
-                          {!required && (
-                            <button type="button" onClick={() => updateSections(list => list.filter(x => x.id !== sec.id))}
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400">
-                              <Trash size={13} /> Remove this section
-                            </button>
-                          )}
+                          <div className="flex flex-wrap gap-x-5 gap-y-2">
+                            {REPEATABLE.has(sec.type) && (
+                              <button type="button" onClick={() => duplicate(sec)} className="inline-flex items-center gap-1.5 text-xs font-medium">
+                                <Copy size={13} /> Duplicate
+                              </button>
+                            )}
+                            {!required && (
+                              <button type="button" onClick={() => updateSections(list => list.filter(x => x.id !== sec.id))}
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400">
+                                <Trash size={13} /> Remove this section
+                              </button>
+                            )}
+                          </div>
                         </div>
                       )}
                     </li>
@@ -589,17 +772,17 @@ export default function MerchantDesign() {
                 })}
               </ul>
 
-                              <div className="mt-4">
-                  <p className={labelCls}>Add a section</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(Object.keys(SECTION_INFO) as SectionType[]).filter(tp => REPEATABLE.has(tp) || !presentTypes.has(tp)).map(tp => (
-                      <button key={tp} type="button" onClick={() => addSection(tp)}
-                        className="h-9 px-3 rounded-full border border-cream-200 dark:border-white/15 text-sm inline-flex items-center gap-1.5 hover:border-dark-800/40 dark:hover:border-white/40">
-                        <Plus size={13} weight="bold" /> {SECTION_INFO[tp].label}
-                      </button>
-                    ))}
-                  </div>
+              <div className="mt-4">
+                <p className={labelCls}>Add a section</p>
+                <div className="flex flex-wrap gap-2">
+                  {(Object.keys(SECTION_INFO) as SectionType[]).filter(tp => REPEATABLE.has(tp) || !presentTypes.has(tp)).map(tp => (
+                    <button key={tp} type="button" onClick={() => addSection(tp)} title={SECTION_INFO[tp].hint}
+                      className="h-9 px-3 rounded-full border border-cream-200 dark:border-white/15 text-sm inline-flex items-center gap-1.5 hover:border-dark-800/40 dark:hover:border-white/40">
+                      <Plus size={13} weight="bold" /> {SECTION_INFO[tp].label}
+                    </button>
+                  ))}
                 </div>
+              </div>
             </section>
 
             <div className="flex gap-2.5 rounded-2xl bg-cream-100 dark:bg-white/5 p-4 text-sm text-dark-800/70 dark:text-white/65">
@@ -645,6 +828,22 @@ export default function MerchantDesign() {
           </div>
         </div>
       </div>
+
+      {guideOpen && (
+        <SetupGuide
+          store={{ name: info.name || store.name, tagline: info.tagline, description: store.description, business_category: store.business_category, logo_url: info.logo_url }}
+          previewStore={previewStore}
+          products={products}
+          initialBusiness={getBusiness(draft.business) ?? businessFromCategory(store.business_category)}
+          saving={saving}
+          onApply={applyGuide}
+          onClose={() => {
+            sessionStorage.setItem(`guide-closed-${store.id}`, '1')
+            if (params.get('guide')) { params.delete('guide'); setParams(params, { replace: true }) }
+            setGuideOpen(false)
+          }}
+        />
+      )}
     </div>
   )
 }

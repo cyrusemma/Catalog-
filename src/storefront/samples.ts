@@ -43,8 +43,7 @@ const KIND_BY_TEMPLATE: Record<TemplateId, SampleKind> = {
 export const sampleKind = (template: TemplateId): SampleKind => KIND_BY_TEMPLATE[template]
 
 /** Products for the editor preview only; customers never see these. */
-export function sampleProducts(template: TemplateId): Product[] {
-  const kind = sampleKind(template)
+export function sampleProducts(template: TemplateId, kind: SampleKind = sampleKind(template)): Product[] {
   return LISTS[kind].map(([n, title, category, price], i) => ({
     id: `sample-${kind}-${n}`, title, slug: '', description: '', images: [`/samples/${kind}/${n}.webp`], selling_price: price,
     stock: 10, stock_status: 'in_stock', delivery_fee: 0, category, category_id: null, sizes: [], colors: [],
@@ -53,8 +52,8 @@ export function sampleProducts(template: TemplateId): Product[] {
 }
 
 /** Rows for the products table: hidden drafts the owner renames, reprices and re-photographs. */
-export function sampleProductRows(template: TemplateId, storeId: string) {
-  return sampleProducts(template).map(p => ({
+export function sampleProductRows(template: TemplateId, storeId: string, kind?: SampleKind) {
+  return sampleProducts(template, kind).map(p => ({
     title: p.title,
     slug: `${p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Math.random().toString(36).slice(2, 8)}`,
     category: p.category,

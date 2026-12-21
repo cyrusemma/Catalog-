@@ -153,7 +153,8 @@ export default function BecomeMerchant() {
         return
       }
 
-      navigate('/merchant')
+      // Straight into the setup guide, which builds the shop page from a few questions.
+      navigate('/merchant/design?guide=1')
     } catch (err: any) {
       setError(err.message || 'An error occurred.')
     } finally {
@@ -367,7 +368,8 @@ export default function BecomeMerchant() {
           <div className="flex items-start gap-3 p-3 rounded-xl bg-cream-50 dark:bg-dark-700/50 border border-cream-200 dark:border-white/10">
             <Image size={18} className="text-dark-800/40 dark:text-white/30 mt-0.5 flex-shrink-0" />
             <p className="text-xs text-dark-800/55 dark:text-white/45 leading-relaxed">
-              You can upload a logo and hero banner image from your merchant dashboard after setup.
+              Next, a short guide asks what your shop should look like and lets you add your logo and photos.
+              Everything falls into place, and you can change it any time.
             </p>
           </div>
         </div>

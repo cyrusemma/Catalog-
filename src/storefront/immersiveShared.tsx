@@ -7,7 +7,7 @@ import {
 } from '@phosphor-icons/react'
 import { useCartStore } from '../store/cartStore'
 import { resolveEffectiveMode, useThemeStore } from '../store/themeStore'
-import { DEFAULT_OPTIONS, ensureTemplateFonts, getTemplate, inkOn, paletteFor, resolveFonts, type StoreDesign, type Template } from './design'
+import { DEFAULT_OPTIONS, ensureTemplateFonts, templateFor, inkOn, paletteFor, resolveFonts, type StoreDesign, type Template } from './design'
 import { waLink, type StorePageStore } from './StorePage'
 import './immersive.css'
 
@@ -41,7 +41,7 @@ function vars(t: Template, design: StoreDesign, mode: 'light' | 'dark') {
 
 /** Scoped CSS variables and fonts for a design. */
 export function useImmersiveScope(design: StoreDesign, forceMode?: 'light' | 'dark') {
-  const t = getTemplate(design.template)
+  const t = templateFor(design)
   const fonts = resolveFonts(design)
   const fontKey = fonts.google.join('|')
   // eslint-disable-next-line react-hooks/exhaustive-deps

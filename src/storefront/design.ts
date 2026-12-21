@@ -58,12 +58,24 @@ export interface DesignOptions {
   springBar: boolean
   parallax: boolean
   blurIn: boolean
+  /** Shape of product photos; empty = the template's own. */
+  photoShape?: PhotoShape
+}
+
+export type PhotoShape = '' | 'square' | 'tall' | 'portrait' | 'wide'
+export const PHOTO_SHAPES: Record<Exclude<PhotoShape, ''>, { label: string; ratio: string }> = {
+  square: { label: 'Square', ratio: '1 / 1' },
+  tall: { label: 'Tall', ratio: '4 / 5' },
+  portrait: { label: 'Extra tall', ratio: '3 / 4' },
+  wide: { label: 'Wide', ratio: '5 / 4' },
 }
 
 export const DEFAULT_OPTIONS: DesignOptions = { glass: true, blur: 24, tint: 55, springBar: true, parallax: true, blurIn: false }
 
 export interface StoreDesign {
   template: TemplateId
+  /** What the shop sells, from the setup guide (picks sample pictures and wording). */
+  business?: string
   /** Custom accent colour (#rrggbb). Empty = the template's own colour. */
   accent?: string
   options?: DesignOptions
@@ -279,6 +291,13 @@ export const TEMPLATES: Template[] = [
 export const getTemplate = (id: string | undefined | null): Template =>
   TEMPLATES.find(t => t.id === id) ?? TEMPLATES.find(t => t.id === 'market')!
 
+/** The template after the owner's own overrides (photo shape). */
+export function templateFor(design: StoreDesign): Template {
+  const t = getTemplate(design.template)
+  const shape = design.options?.photoShape
+  return shape ? { ...t, imageRatio: PHOTO_SHAPES[shape].ratio } : t
+}
+
 export const isImmersive = (id: string | undefined | null) => (getTemplate(id).family ?? 'classic') !== 'classic'
 
 /** Fonts a merchant can pick instead of the template's own. */
@@ -292,11 +311,19 @@ export const FONT_CHOICES: Record<string, { css: string; google: string }> = {
   'Outfit': { css: "'Outfit', sans-serif", google: 'Outfit:wght@700;800' },
   'Space Grotesk': { css: "'Space Grotesk', sans-serif", google: 'Space+Grotesk:wght@600;700' },
   'Manrope': { css: "'Manrope', sans-serif", google: 'Manrope:wght@700;800' },
+  'DM Serif Display': { css: "'DM Serif Display', serif", google: 'DM+Serif+Display' },
+  'Instrument Serif': { css: "'Instrument Serif', serif", google: 'Instrument+Serif:ital@0;1' },
+  'Archivo Black': { css: "'Archivo Black', sans-serif", google: 'Archivo+Black' },
+  'Poppins': { css: "'Poppins', sans-serif", google: 'Poppins:wght@600;700;800' },
+  'Pacifico': { css: "'Pacifico', cursive", google: 'Pacifico' },
 }
 export const BODY_FONT_CHOICES: Record<string, { css: string; google: string }> = {
   'Inter': { css: "'Inter', sans-serif", google: 'Inter:wght@400;500;600;700' },
   'Hanken Grotesk': { css: "'Hanken Grotesk', sans-serif", google: '' },
   'Jost': { css: "'Jost', sans-serif", google: 'Jost:wght@300;400;500' },
+  'DM Sans': { css: "'DM Sans', sans-serif", google: 'DM+Sans:opsz,wght@9..40,400..700' },
+  'Poppins': { css: "'Poppins', sans-serif", google: 'Poppins:wght@400;500;600' },
+  'Lora': { css: "'Lora', serif", google: 'Lora:wght@400;500;600' },
 }
 
 /** Colours after the merchant's own background choice; text flips to stay readable. */
@@ -351,6 +378,9 @@ export const BUSINESS_CATEGORIES = [
   'Food & Catering',
   'Fruit & Healthy Food',
   'Drinks & Juice',
+  'Cakes & Pastries',
+  'Hair & Wigs',
+  'Shoes & Bags',
   'Services & Appointments',
   'Electronics & Tech',
   'Home & Decor',
@@ -368,6 +398,11 @@ export function suggestTemplate(businessCategory?: string | null): TemplateId {
   if (c.includes('service') || c.includes('salon') || c.includes('repair') || c.includes('tailor')) return 'glass-night'
   if (c.includes('grocer') || c.includes('provision')) return 'glass-leaf'
   if (c.includes('fruit')) return 'glass-tropic'
+  if (c.includes('cake') || c.includes('pastr') || c.includes('bak')) return 'glow'
+  if (c.includes('wig')) return 'glass-candy'
+  if (c.includes('shoe') || c.includes('bag')) return 'studio'
+  if (c.includes('electronic') || c.includes('tech') || c.includes('phone')) return 'glass-clear'
+  if (c.includes('home') || c.includes('decor')) return 'editorial'
   if (c.includes('food')) return 'kitchen'
   if (c.includes('fashion') || c.includes('apparel') || c.includes('jewel')) return 'glass-ivory'
   if (c.includes('beauty') || c.includes('cosmetic')) return 'glass-candy'
@@ -419,6 +454,7 @@ function normalizeOptions(raw: unknown): DesignOptions {
     ...(typeof o.radius === 'number' && Number.isFinite(o.radius) ? { radius: Math.min(36, Math.max(0, o.radius)) } : {}),
     glass: bool('glass'), blur: num('blur', 40), tint: num('tint', 100),
     springBar: bool('springBar'), parallax: bool('parallax'), blurIn: bool('blurIn'),
+    photoShape: typeof o.photoShape === 'string' && o.photoShape in PHOTO_SHAPES ? (o.photoShape as PhotoShape) : '',
   }
 }
 
@@ -438,11 +474,14 @@ export function normalizeDesign(raw: unknown): StoreDesign | null {
   else catalog.hidden = false
   return {
     template: template.id,
+    ...(typeof r.business === 'string' && r.business ? { business: r.business } : {}),
     accent: typeof r.accent === 'string' && HEX.test(r.accent) ? r.accent : '',
     options: normalizeOptions(r.options),
     sections: sections.length ? sections : template.defaultSections(),
   }
 }
+
+export const optionsFrom = (raw: unknown) => normalizeOptions(raw)
 
 export function designForTemplate(id: TemplateId): StoreDesign {
   return { template: id, accent: '', options: normalizeOptions(null), sections: getTemplate(id).defaultSections() }
