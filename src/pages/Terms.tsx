@@ -1,3 +1,4 @@
+import { toWhatsAppNumber } from '../lib/utils'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { 
@@ -187,7 +188,7 @@ export default function Terms() {
                 <div className="mt-6 pt-4 border-t border-brand-400/10 px-2">
                   <p className="text-[11px] text-dark-800/40 dark:text-white/30 mb-2">Have legal or policy questions?</p>
                   <a
-                    href={`https://wa.me/${whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent('Hello Cyrus, I have a question regarding the Terms of Service.')}`}
+                    href={`https://wa.me/${toWhatsAppNumber(whatsappNumber)}?text=${encodeURIComponent('Hello Cyrus, I have a question regarding the Terms of Service.')}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-1.5 w-full px-3 py-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold text-xs border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors"
@@ -458,7 +459,7 @@ export default function Terms() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <a 
-                    href={`https://wa.me/${whatsappNumber.replace(/\D/g, '')}`} 
+                    href={`https://wa.me/${toWhatsAppNumber(whatsappNumber)}`} 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="flex flex-col items-center text-center p-4 rounded-xl bg-white dark:bg-white/5 border border-brand-400/15 hover:border-brand-500 hover:shadow-md transition-all group"

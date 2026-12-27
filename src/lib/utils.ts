@@ -113,9 +113,13 @@ export function isNewProduct(createdAt: string, days = 7): boolean {
   return created > cutoff
 }
 
+/** wa.me only accepts international numbers, so a local 024... becomes 23324... */
+export function toWhatsAppNumber(phone: string): string {
+  return formatPhoneNumber(phone).replace(/\D/g, '')
+}
+
 export function buildWhatsAppUrl(phone: string, message: string): string {
-  const clean = phone.replace(/\D/g, '')
-  return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`
+  return `https://wa.me/${toWhatsAppNumber(phone)}?text=${encodeURIComponent(message)}`
 }
 
 export function buildProductWhatsAppMessage(productTitle: string, price: number, productUrl: string, currency = 'GHS'): string {

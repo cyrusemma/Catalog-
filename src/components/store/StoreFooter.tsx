@@ -9,6 +9,7 @@
  *   — the only escape hatch, always visible and explicitly labelled.
  * - NO platform site-review form (that lives on the platform layer only)
  */
+import { toWhatsAppNumber } from '../../lib/utils'
 import { Link } from 'react-router-dom'
 import {
   Storefront,
@@ -34,7 +35,7 @@ export default function StoreFooter() {
     whatsappNumber && {
       label: 'WhatsApp',
       value: whatsappNumber,
-      href: `https://wa.me/${whatsappNumber.replace(/\D/g, '')}`,
+      href: `https://wa.me/${toWhatsAppNumber(whatsappNumber)}`,
       Icon: WhatsappLogo,
       hoverClass: 'hover:bg-[#25D366]/10 hover:text-[#25D366] hover:border-[#25D366]/30',
     },

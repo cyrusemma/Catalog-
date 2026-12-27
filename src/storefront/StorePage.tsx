@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom'
 import { MagnifyingGlass, WhatsappLogo, InstagramLogo, TiktokLogo, FacebookLogo, Clock, Truck, Receipt, MapPin, Plus, Minus, CalendarCheck } from '@phosphor-icons/react'
 import Image from '../components/ui/Image'
 import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
-import { effectivePrice } from '../lib/utils'
+import { effectivePrice, toWhatsAppNumber } from '../lib/utils'
 import type { Product } from '../types'
 import { ensureTemplateFonts, templateFor, inkOn, paletteFor, resolveFonts, sectionImage, type Section, type StoreDesign, type Template } from './design'
 
@@ -86,7 +86,7 @@ export const soldOut = (p: Product) => p.stock_status === 'out_of_stock'
 
 /** wa.me link to the store with a message typed in, or undefined without a number. */
 export function waLink(store: StorePageStore, message: string) {
-  const n = store.whatsapp_number?.replace(/\D/g, '')
+  const n = store.whatsapp_number && toWhatsAppNumber(store.whatsapp_number)
   return n ? `https://wa.me/${n}?text=${encodeURIComponent(message)}` : undefined
 }
 

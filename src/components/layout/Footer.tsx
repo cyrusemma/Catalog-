@@ -1,3 +1,4 @@
+import { toWhatsAppNumber } from '../../lib/utils'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { DATA_PAGE_PATH } from '../../lib/externalLinks'
@@ -45,7 +46,7 @@ export default function Footer() {
     settings.whatsapp_number && {
       label: 'WhatsApp',
       value: settings.whatsapp_number,
-      href: `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}`,
+      href: `https://wa.me/${toWhatsAppNumber(settings.whatsapp_number)}`,
       Icon: WhatsappLogo,
       iconColor: '#25D366',
     },
@@ -95,7 +96,7 @@ export default function Footer() {
   ]
 
   const contactHref = settings.whatsapp_number
-    ? `https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}`
+    ? `https://wa.me/${toWhatsAppNumber(settings.whatsapp_number)}`
     : 'mailto:cyrusadetu@gmail.com'
 
   const helpLinks = [
