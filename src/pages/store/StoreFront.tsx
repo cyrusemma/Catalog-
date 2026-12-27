@@ -542,10 +542,21 @@ export default function StoreFront() {
                   className="absolute inset-0 rounded-full border-2 border-brand-200 dark:border-brand-500/30"
                 />
               </div>
-              <h3 className="text-xl font-display font-bold text-gray-900 dark:text-white mb-2">No products found</h3>
-              <p className="text-gray-500 dark:text-gray-400 font-medium text-sm max-w-xs">
-                We couldn't find any items matching your current filters or search terms. Try clearing them to see more!
-              </p>
+              {(products?.length ?? 0) === 0 ? (
+                <>
+                  <h3 className="text-xl font-display font-bold text-gray-900 dark:text-white mb-2">No products yet</h3>
+                  <p className="text-gray-500 dark:text-gray-400 font-medium text-sm max-w-xs">
+                    {store.name} hasn't added products yet. Check back soon.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-xl font-display font-bold text-gray-900 dark:text-white mb-2">No matches</h3>
+                  <p className="text-gray-500 dark:text-gray-400 font-medium text-sm max-w-xs">
+                    Nothing here matches your search or category. Clear them to see everything.
+                  </p>
+                </>
+              )}
             </motion.div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

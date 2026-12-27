@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useCurrencyStore } from '../store/currencyStore'
 import { useStoreSettings } from './useStoreSettings'
-import { getCurrencySymbol } from '../lib/utils'
+import { getCurrencySymbol, moneyAmount } from '../lib/utils'
 
 export function useCurrencyFormatter() {
   const { displayCurrency, exchangeRates, fetchRates } = useCurrencyStore()
@@ -30,7 +30,7 @@ export function useCurrencyFormatter() {
       }
     }
 
-    return `${getCurrencySymbol(finalCurrency)} ${finalAmount.toFixed(2)}`
+    return `${getCurrencySymbol(finalCurrency)} ${moneyAmount(finalAmount)}`
   }, [displayCurrency, exchangeRates, settings.currency])
 
   return formatPrice

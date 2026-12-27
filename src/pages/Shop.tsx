@@ -454,8 +454,8 @@ export default function Shop() {
   ]
 
   const gridClass = {
-    grid:     'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4',
-    magazine: 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4',
+    grid:     'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4',
+    magazine: 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4',
     compact:  'grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2',
   }[layout]
 
@@ -902,7 +902,7 @@ export default function Shop() {
 
       {/* Loading Skeletons */}
       {isLoading && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 pb-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 pb-2">
           {Array.from({ length: 8 }).map((_, i) => (
             <SkeletonCard key={i} compact={layout === 'compact'} />
           ))}
@@ -947,7 +947,7 @@ export default function Shop() {
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
                   {prods.slice(0, PRODUCT_CHUNK_SIZE).map((p, i) => (
                     <ProductCard key={p.id} product={p} index={i} compact={layout === 'compact'} />
                   ))}
