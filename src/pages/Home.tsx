@@ -19,7 +19,6 @@ import { useCatalogSearch } from '../hooks/useCatalogSearch'
 import { useStoreSettings } from '../hooks/useStoreSettings'
 import { useCustomerSession } from '../hooks/useCustomerSession'
 import { useCurrencyFormatter } from '../hooks/useCurrencyFormatter'
-import { useSwipe } from '../hooks/useSwipe'
 import { supabase } from '../lib/supabase'
 import SEOHead from '../components/layout/SEOHead'
 import { DATA_PAGE_PATH } from '../lib/externalLinks'
@@ -89,13 +88,6 @@ export default function Home() {
   const previewStoreIsReal = !!realApprovedStore
   const previewStoreSlug = realApprovedStore?.slug || 'merchant-store'
 
-  const previewProducts = useMemo(() => {
-    if (realApprovedStore?.id) {
-      const storeProducts = allProducts.filter(p => p.store_id === realApprovedStore.id)
-      if (storeProducts.length >= 2) return storeProducts.slice(0, 2)
-    }
-    return (allProducts && allProducts.length > 0 ? allProducts : (featured || [])).slice(0, 2)
-  }, [realApprovedStore, allProducts, featured])
 
 
   useEffect(() => {
@@ -139,43 +131,23 @@ export default function Home() {
 
   const [activeIndex, setActiveIndex] = useState(-1)
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [heroProductIndex, setHeroProductIndex] = useState(0)
   const searchRootRef = useRef<HTMLDivElement>(null)
 
-  const heroProducts = useMemo(() => {
+  // One photo per top category for the round category buttons: the
+  // category's own picture, or else the first product photo found in it.
+  const categoryPhotos = useMemo(() => {
+    const photos = new Map<string, string>()
+    if (!categoryTree) return photos
     const pool = [...(allProducts || []), ...(featured || []), ...(newProducts || [])]
-    const seen = new Set<string>()
-    const results: Array<{ id: string; title: string; images?: string[]; selling_price?: number; slug?: string; store_id?: string; category?: string }> = []
-
-    for (const product of pool) {
-      const image = product.images?.[0]
-      if (!image || seen.has(image)) continue
-      seen.add(image)
-      results.push(product)
-      if (results.length === 5) break
+    for (const top of topLevelCategories(categoryTree)) {
+      if (top.image_url) { photos.set(top.id, top.image_url); continue }
+      const ids = new Set([top.id, ...childCategories(categoryTree, top.id).map(c => c.id)])
+      const names = new Set([top.name, ...childCategories(categoryTree, top.id).map(c => c.name)].map(n => n.toLowerCase()))
+      const hit = pool.find(p => p.images?.[0] && ((p.category_id && ids.has(p.category_id)) || names.has((p.category || '').toLowerCase())))
+      if (hit?.images?.[0]) photos.set(top.id, hit.images[0])
     }
-
-    return results
-  }, [allProducts, featured, newProducts])
-
-  const heroProductsDisplay = heroProducts.length > 0 ? heroProducts : previewProducts
-
-  useEffect(() => {
-    if (heroProductsDisplay.length <= 1) return
-    if (reduceMotion) return
-    const timer = window.setInterval(() => {
-      setHeroProductIndex((current) => (current + 1) % heroProductsDisplay.length)
-    }, 4200)
-    return () => window.clearInterval(timer)
-  }, [heroProductsDisplay.length, reduceMotion])
-
-  const { onPointerDown, onPointerUp, onPointerCancel } = useSwipe({
-    onSwipeLeft: () => setHeroProductIndex((current) => (current + 1) % heroProductsDisplay.length),
-    onSwipeRight: () => setHeroProductIndex((current) => (current - 1 + heroProductsDisplay.length) % heroProductsDisplay.length),
-    threshold: 48,
-  })
-
-  const activeHeroProduct = heroProductsDisplay[heroProductIndex] || heroProductsDisplay[0]
+    return photos
+  }, [categoryTree, allProducts, featured, newProducts])
 
   // Reset highlight whenever the result set changes
   useEffect(() => {
@@ -236,7 +208,7 @@ export default function Home() {
         initial={reduceMotion ? false : { opacity: 0, y: 8 }}
         animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="max-w-2xl mx-auto px-4 pt-3 sm:pt-6 relative z-40"
+        className="md:hidden max-w-2xl mx-auto px-4 pt-3 relative z-40"
       >
         <div ref={searchRootRef} className="relative z-40">
           <form
@@ -385,108 +357,6 @@ export default function Home() {
         </div>
       </motion.section>
 
-      {/* ── Shopper hero: what the site sells, and a live product preview ──── */}
-      <motion.section
-        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-        animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-7xl mx-auto px-3.5 sm:px-4 pt-3 pb-6 sm:pt-6 sm:pb-12 relative z-30 overflow-hidden"
-      >
-        <div className="w-full max-w-full relative rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-7 lg:p-11 overflow-hidden bg-white dark:bg-dark-800 border border-cream-200/80 dark:border-white/10 shadow-sm">
-
-          <div className="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-center">
-            {/* Left Column: Headline, concise support copy, clear CTAs */}
-            <div className="w-full min-w-0 lg:col-span-7 text-center lg:text-left space-y-3 sm:space-y-4">
-              <h2 className="text-2xl sm:text-3xl lg:text-5xl font-display font-bold tracking-tight text-dark-800 dark:text-white leading-tight break-words max-w-xl mx-auto lg:mx-0">
-                Shop local stores, order straight on WhatsApp
-              </h2>
-
-              <p className="text-sm lg:text-base text-dark-800/70 dark:text-white/70 font-normal leading-relaxed max-w-md mx-auto lg:mx-0 break-words">
-                Browse products from independent sellers, add what you like to your cart, and send your order to the seller in one message.
-              </p>
-
-              {/* CTAs */}
-              <div className="pt-1 sm:pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 justify-center lg:justify-start">
-                <Link
-                  to="/shop"
-                  className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-brand-400 hover:bg-brand-500 active:bg-brand-600 text-white font-bold text-sm transition-colors shadow-sm flex items-center justify-center gap-2"
-                >
-                  <ShoppingBagOpen size={18} weight="fill" />
-                  <span>Start shopping</span>
-                </Link>
-
-              </div>
-            </div>
-
-            {/* Right Column: swipeable product preview */}
-            <div className="w-full min-w-0 lg:col-span-5">
-              <div
-                className="relative w-full max-w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-cream-200 dark:border-white/10 bg-white/95 dark:bg-dark-800/95 shadow-md"
-                onPointerDown={onPointerDown}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerCancel}
-              >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-cream-100 dark:bg-dark-700">
-                  {heroProductsDisplay.map((product, index) => (
-                    <div
-                      key={`${product.id}-${index}`}
-                      className={`absolute inset-0 transition-all duration-700 ease-out ${
-                        index === heroProductIndex ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'
-                      }`}
-                    >
-                      <img
-                        src={product.images?.[0] || 'https://placehold.co/800x600/1a1008/d4820a?text=Product'}
-                        alt={product.title}
-                        className="h-full w-full object-cover"
-                        loading={index === 0 ? 'eager' : 'lazy'}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
-                    </div>
-                  ))}
-
-                  <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                    <Link
-                      to={activeHeroProduct?.id ? `/product/${activeHeroProduct.id}` : '/shop'}
-                      className="block rounded-2xl border border-white/10 bg-black/25 p-3 backdrop-blur-sm hover:bg-black/35 transition-colors"
-                    >
-                      <div className="flex items-end justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="truncate text-base font-semibold text-white sm:text-lg">
-                            {activeHeroProduct?.title || 'Your catalog'}
-                          </h3>
-                          <p className="mt-1 text-xs text-white/70">
-                            {activeHeroProduct?.category || 'Curated products'}
-                          </p>
-                        </div>
-                        <p className="shrink-0 text-base font-bold text-white">
-                          {activeHeroProduct ? formatPrice(activeHeroProduct.selling_price || 0) : formatPrice(0)}
-                        </p>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-center gap-2 border-t border-cream-200/80 bg-white/90 px-3 py-2.5 dark:border-white/10 dark:bg-dark-900/80 sm:px-4">
-                  <div className="flex items-center gap-1.5">
-                    {heroProductsDisplay.map((_, index) => (
-                      <button
-                        key={index}
-                        type="button"
-                        aria-label={`View product ${index + 1}`}
-                        onClick={() => setHeroProductIndex(index)}
-                        className={`h-1.5 rounded-full transition-all ${
-                          index === heroProductIndex ? 'w-5 bg-brand-400' : 'w-1.5 bg-dark-800/20 hover:bg-dark-800/35 dark:bg-white/20 dark:hover:bg-white/35'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </motion.section>
-
       {productsLoadFailed && (
         <section className="max-w-7xl mx-auto px-4 py-10">
           <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-200">
@@ -499,31 +369,36 @@ export default function Home() {
       )}
 
       {categoryTree && topLevelCategories(categoryTree).length > 0 && (
-        <section className="py-5 sm:py-10">
+        <section className="pt-4 pb-3 sm:pt-8 sm:pb-6">
           <div className="max-w-7xl mx-auto px-4">
-            <div className="flex items-end justify-between mb-3 sm:mb-5">
-              <div>
-                <h2 className="text-xl sm:text-3xl font-display font-semibold tracking-[-0.02em] text-dark-800 dark:text-white">
-                  Find your style
-                </h2>
-              </div>
+            <div className="flex items-end justify-between mb-3 sm:mb-4">
+              <h2 className="text-lg sm:text-2xl font-display font-semibold tracking-[-0.02em] text-dark-800 dark:text-white">
+                Shop by category
+              </h2>
               <Link to="/shop" className="text-xs sm:text-sm font-semibold text-brand-500 hover:text-brand-600">
                 View all
               </Link>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            <div className="flex gap-3 sm:gap-5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
               {topLevelCategories(categoryTree).map(category => {
-                const children = childCategories(categoryTree, category.id)
+                const photo = categoryPhotos.get(category.id)
                 return (
                   <Link
                     key={category.id}
                     to={`/shop/${category.slug}`}
-                    className="flex-shrink-0 min-w-[140px] sm:min-w-[180px] rounded-2xl border border-cream-200/80 dark:border-white/10 bg-white/70 dark:bg-white/5 px-4 py-3 hover:border-brand-400/40 hover:bg-brand-400/5 transition-colors"
+                    className="group flex-shrink-0 w-[68px] sm:w-[88px] flex flex-col items-center gap-1.5 text-center"
                   >
-                    <span className="block text-sm font-semibold text-dark-800 dark:text-white">{category.name}</span>
-                    <span className="mt-1 block text-[11px] text-dark-800/45 dark:text-white/40">
-                      {children.length > 0 ? `${children.length} collections` : 'Shop collection'}
+                    <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full p-[3px] bg-gradient-to-br from-brand-300 to-brand-500 group-hover:from-brand-400 group-hover:to-brand-600 transition-colors">
+                      <span className="relative block w-full h-full rounded-full overflow-hidden bg-cream-100 dark:bg-dark-700 ring-2 ring-white dark:ring-dark-900">
+                        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display font-bold text-lg text-brand-500">
+                          {category.name.charAt(0).toUpperCase()}
+                        </span>
+                        {photo && (
+                          <img src={photo} alt="" loading="lazy" className="relative w-full h-full object-cover" onError={e => { e.currentTarget.style.display = 'none' }} />
+                        )}
+                      </span>
                     </span>
+                    <span className="w-full truncate text-[11px] sm:text-xs font-medium text-dark-800 dark:text-white">{category.name}</span>
                   </Link>
                 )
               })}
@@ -531,25 +406,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
-      {/* Data bundles: a side shop, kept small so products stay first */}
-      <section className="px-4 pb-2 sm:pb-4">
-        <div className="max-w-7xl mx-auto">
-          <Link
-            to={DATA_PAGE_PATH}
-            className="group flex items-center gap-3 rounded-2xl bg-white dark:bg-dark-800 border border-dark-800/10 dark:border-white/10 px-4 py-3 hover:border-dark-800/25 dark:hover:border-white/25 transition-colors"
-          >
-            <span className="w-9 h-9 rounded-xl bg-brand-400 text-white flex items-center justify-center flex-shrink-0">
-              <CellSignalFull size={18} weight="bold" />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-sm font-semibold text-dark-800 dark:text-white">Need data? Buy bundles here</span>
-              <span className="block text-xs text-dark-800/55 dark:text-white/50">MTN, Telecel and AirtelTigo. Delivered in minutes.</span>
-            </span>
-            <CaretRight size={16} className="text-dark-800/40 dark:text-white/40 group-hover:text-dark-800 dark:group-hover:text-white flex-shrink-0" />
-          </Link>
-        </div>
-      </section>
 
       {/* ── From shops you follow ──────────────────────────────────────────── */}
       {followedProducts && followedProducts.length > 0 && (
@@ -574,8 +430,8 @@ export default function Home() {
             </Link>
           </div>
           <div className="max-w-7xl mx-auto px-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-              {(followedProducts as any[]).slice(0, 8).map((p, i) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
+              {(followedProducts as any[]).slice(0, 10).map((p, i) => (
                 <ProductCard key={p.id} product={p} index={i} />
               ))}
             </div>
@@ -606,14 +462,33 @@ export default function Home() {
             </Link>
           </div>
           <div className="max-w-7xl mx-auto px-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-              {newProducts.slice(0, 8).map((p, i) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
+              {newProducts.slice(0, 10).map((p, i) => (
                 <ProductCard key={p.id} product={p} index={i} />
               ))}
             </div>
           </div>
         </motion.section>
       )}
+
+      {/* Data bundles: a side shop, kept small so products stay first */}
+      <section className="px-4 pb-2 sm:pb-4">
+        <div className="max-w-7xl mx-auto">
+          <Link
+            to={DATA_PAGE_PATH}
+            className="group flex items-center gap-3 rounded-2xl bg-white dark:bg-dark-800 border border-dark-800/10 dark:border-white/10 px-4 py-3 hover:border-dark-800/25 dark:hover:border-white/25 transition-colors"
+          >
+            <span className="w-9 h-9 rounded-xl bg-brand-400 text-white flex items-center justify-center flex-shrink-0">
+              <CellSignalFull size={18} weight="bold" />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-semibold text-dark-800 dark:text-white">Need data? Buy bundles here</span>
+              <span className="block text-xs text-dark-800/55 dark:text-white/50">MTN, Telecel and AirtelTigo. Delivered in minutes.</span>
+            </span>
+            <CaretRight size={16} className="text-dark-800/40 dark:text-white/40 group-hover:text-dark-800 dark:group-hover:text-white flex-shrink-0" />
+          </Link>
+        </div>
+      </section>
 
       {/* Featured */}
       {featured && featured.length > 0 && (
@@ -638,8 +513,8 @@ export default function Home() {
             </Link>
           </div>
           <div className="max-w-7xl mx-auto px-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-              {featured.slice(0, 8).map((p, i) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
+              {featured.slice(0, 10).map((p, i) => (
                 <ProductCard key={p.id} product={p} index={i} />
               ))}
             </div>

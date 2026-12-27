@@ -113,6 +113,42 @@ function AccentButton({ children, onClick, href, outline = false }: { children: 
 
 // ─── Sections ───────────────────────────────────────────────────────────────
 
+// No hero photo yet: a solid banner in the shop's own colour with its logo
+// (or first letter), name and tagline, so a new shop never opens on an empty frame.
+function ColourBanner({ ctx, headline, sub, button }: { ctx: Ctx; headline: string; sub: string; button?: string }) {
+  const { store } = ctx
+  return (
+    <section className="px-4 pt-4 max-w-6xl mx-auto">
+      <div
+        className="relative overflow-hidden bg-[var(--sf-accent)] text-[var(--sf-accent-ink)] px-6 py-9 sm:px-12 sm:py-14 flex flex-col items-center text-center"
+        style={{ borderRadius: 'var(--sf-radius)' }}
+      >
+        <div aria-hidden="true" className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-white/10" />
+        <div aria-hidden="true" className="absolute -left-10 -bottom-20 w-48 h-48 rounded-full bg-black/5" />
+        {store.logo_url ? (
+          <img src={store.logo_url} alt="" className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover ring-4 ring-white/40 mb-4" />
+        ) : (
+          <span className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 ring-4 ring-white/30 mb-4 flex items-center justify-center text-3xl font-bold">
+            {store.name.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <Heading ctx={ctx} as="h1" className="relative text-4xl sm:text-6xl leading-[0.98] max-w-2xl whitespace-pre-line">{headline}</Heading>
+        {sub && <p className="relative mt-3 text-base sm:text-lg opacity-90 max-w-md">{sub}</p>}
+        {button && (
+          <button
+            type="button"
+            onClick={scrollToCatalog}
+            className="relative mt-6 inline-flex items-center justify-center px-6 h-12 text-sm font-semibold bg-[var(--sf-accent-ink)] text-[var(--sf-accent)] hover:opacity-90 transition-opacity"
+            style={{ borderRadius: 'min(var(--sf-radius), 999px)' }}
+          >
+            {button}
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function Hero({ ctx, section }: { ctx: Ctx; section: Section }) {
   const { t, store } = ctx
   const img = sectionImage(section.props.image, store.hero_images?.[0])
@@ -122,6 +158,11 @@ function Hero({ ctx, section }: { ctx: Ctx; section: Section }) {
   const logo = store.logo_url ? (
     <img src={store.logo_url} alt="" className="w-12 h-12 object-cover flex-shrink-0" style={{ borderRadius: Math.min(t.radius, 14) }} />
   ) : null
+
+  // Photo-led layouts fall back to the colour banner when there is no photo.
+  if (!img && (t.hero === 'photo-card' || t.hero === 'cinematic' || t.hero === 'arch')) {
+    return <ColourBanner ctx={ctx} headline={headline} sub={sub} button={button} />
+  }
 
   if (t.hero === 'photo-card') {
     return (

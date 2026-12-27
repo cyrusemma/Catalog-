@@ -97,7 +97,7 @@ export default function Wishlist() {
           initial="hidden"
           animate="show"
           variants={{ show: { transition: { staggerChildren: 0.04 } } }}
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4"
         >
           <AnimatePresence mode="popLayout">
             {filteredItems.map((p, i) => (
@@ -129,7 +129,7 @@ function RecommendedProducts() {
       <h3 className="text-2xl font-display font-bold text-dark-800 dark:text-white mb-6 text-center">
         You Might Also Like
       </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 w-full">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4 w-full">
         {featuredProducts.slice(0, 4).map(product => (
           <ProductCard key={product.id} product={product} />
         ))}

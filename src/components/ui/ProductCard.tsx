@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
-import { ShoppingCart, Star, Lightning, Heart, Clock, Check, Tag, ArrowRight } from '@phosphor-icons/react'
+import { Star, Lightning, Heart, Clock, Check, Tag, Plus } from '@phosphor-icons/react'
 import { motion } from 'framer-motion'
 import { useCartStore } from '../../store/cartStore'
 import { useWishlistStore } from '../../store/wishlistStore'
@@ -120,8 +120,6 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
   // Determine the single most important badge to show (priority order)
   const primaryBadge = onFlashSale
     ? 'flash'
-    : product.is_preorder
-    ? 'preorder'
     : discountPct
     ? 'discount'
     : isNew
@@ -136,7 +134,7 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
       whileHover={isOutOfStock ? undefined : { scale: 1.015 }}
       className="h-full min-w-0"
     >
-      <Link to={detailUrl} onClick={handleCardClick} className={`card card-hover group flex flex-col h-full min-w-0 ${compact ? 'rounded-2xl' : ''}`}>
+      <Link to={detailUrl} onClick={handleCardClick} className="card card-hover !rounded-2xl group flex flex-col h-full min-w-0">
         {/* Image */}
         <div
           className={`relative overflow-hidden bg-cream-100 dark:bg-dark-700 touch-pan-y ${compact ? 'aspect-[4/5] sm:aspect-square' : 'aspect-square'}`}
@@ -160,7 +158,7 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
           )}
 
           {mediaImages.length > 1 && (
-            <div className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/25 px-2 py-1 backdrop-blur-md" aria-hidden="true">
+            <div className="absolute bottom-3 left-2 z-20 flex items-center gap-1 rounded-full bg-black/25 px-2 py-1 backdrop-blur-md" aria-hidden="true">
               {mediaImages.map((image, imageIndex) => (
                 <span
                   key={`${image}-${imageIndex}`}
@@ -174,11 +172,6 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
           {primaryBadge === 'flash' && (
             <span className="absolute top-2 left-2 inline-flex items-center gap-0.5 bg-rose-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm motion-safe:animate-pulse">
               <Lightning size={9} weight="fill" /> FLASH
-            </span>
-          )}
-          {primaryBadge === 'preorder' && (
-            <span className="absolute top-2 left-2 inline-flex items-center gap-0.5 bg-slate-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm">
-              <Clock size={9} weight="fill" /> PRE-ORDER
             </span>
           )}
           {primaryBadge === 'discount' && (
@@ -207,6 +200,22 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
             />
           </motion.button>
 
+          {/* Quick add: round button on the photo */}
+          {!isOutOfStock && (
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.85 }}
+              onClick={handleActionClick}
+              aria-label={hasOptions ? 'Choose options' : added ? 'Added to cart' : 'Add to cart'}
+              title={hasOptions ? 'Choose options' : added ? 'Added to cart' : 'Add to cart'}
+              className={`absolute bottom-2 right-2 z-20 rounded-full flex items-center justify-center shadow-md ring-1 ring-black/5 transition-colors ${compact ? 'w-8 h-8' : 'w-9 h-9'} ${
+                added ? 'bg-emerald-500 text-white' : 'bg-white/95 dark:bg-dark-800/95 text-dark-800 dark:text-white hover:bg-brand-400 hover:text-white'
+              }`}
+            >
+              {added ? <Check size={15} weight="bold" /> : <Plus size={16} weight="bold" />}
+            </motion.button>
+          )}
+
           {/* Out of stock pill */}
           {isOutOfStock && (
             <div className="absolute inset-0 flex items-end justify-center pb-3 z-20">
@@ -218,123 +227,34 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
           )}
         </div>
 
-        {/* Info */}
-        <div className={`flex flex-col flex-grow ${compact ? 'p-2 sm:p-3' : 'p-2.5 sm:p-3.5'}`}>
-
-          {/* Category label */}
-          {product.category && (
-            <p className={`text-dark-800/50 dark:text-white/45 font-medium truncate mb-0.5 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
-              {product.category}
-            </p>
-          )}
-
-          {/* Title */}
-          <h3 className={`text-dark-800 dark:text-white font-medium leading-snug line-clamp-2 mb-1.5 group-hover:text-brand-500 dark:group-hover:text-brand-400 transition-colors ${compact ? 'text-[12px] sm:text-[13px]' : 'text-[13px] sm:text-sm'}`}>
+        {/* Info: name and price only, so more products fit on a screen */}
+        <div className={`flex flex-col flex-grow ${compact ? 'px-1.5 pt-1.5 pb-2' : 'px-2 pt-2 pb-2.5 sm:px-3 sm:pt-2.5 sm:pb-3'}`}>
+          <h3 className={`text-dark-800 dark:text-white font-medium leading-snug line-clamp-2 group-hover:text-brand-500 dark:group-hover:text-brand-400 transition-colors ${compact ? 'text-[12px] sm:text-[13px]' : 'text-[13px] sm:text-sm'}`}>
             {product.title}
           </h3>
 
-          {/* Rating — desktop only */}
-          {product.rating && (
-            <div className="hidden sm:flex items-center gap-1 mb-1.5">
-              <Star size={11} weight="fill" className="text-amber-400" />
-              <span className="text-dark-800/50 dark:text-white/50 text-[11px]">
-                {product.rating} <span className="text-dark-800/30 dark:text-white/30">({product.rating_count})</span>
-              </span>
-            </div>
-          )}
-
-          {/* Flash countdown */}
           {onFlashSale && product.flash_sale_ends_at && (
-            <div className="flex items-center gap-1 mb-1.5 text-rose-600 dark:text-rose-400">
+            <div className="flex items-center gap-1 mt-1 text-rose-600 dark:text-rose-400">
               <Clock size={10} weight="fill" />
               <CountdownTimer endsAt={product.flash_sale_ends_at} className="text-[10px] sm:text-xs font-medium" />
             </div>
           )}
 
-          {/* Price row */}
-          <div className={`mt-auto flex items-end justify-between gap-2 ${compact ? '' : ''}`}>
-            <div className="min-w-0 flex-1">
-              {priceRange.hasRange && !onFlashSale ? (
-                <div>
-                  <p className={`font-bold text-dark-800 dark:text-white truncate ${compact ? 'text-xs sm:text-sm' : 'text-sm'}`}>
-                    {priceRange.displayString}
-                  </p>
-                  <span className="text-[10px] text-dark-800/40 dark:text-white/40 font-medium">
-                    {product.variants?.length} options
-                  </span>
-                </div>
-              ) : (
-                <div>
-                  <p className={`font-bold truncate ${onFlashSale ? 'text-rose-600 dark:text-rose-400' : 'text-dark-800 dark:text-white'} text-xs sm:text-sm`}>
-                    {formatPrice(displayPrice)}
-                  </p>
-                  {strikePrice && (
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <del className="discount-strike text-dark-800/35 dark:text-white/30 truncate text-[10px] sm:text-xs">
-                        {formatPrice(strikePrice)}
-                      </del>
-                      <span className="text-[9px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 px-1 py-0.5 rounded">
-                        -{Math.round(((strikePrice - displayPrice) / strikePrice) * 100)}%
-      	              </span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Desktop action button */}
-            {!isOutOfStock && (
-              <div className="hidden sm:flex items-center flex-shrink-0">
-                <motion.button
-                  whileTap={{ scale: 0.88 }}
-                  onClick={handleActionClick}
-                  aria-label={hasOptions ? 'Select options' : added ? 'Added to cart' : 'Add to cart'}
-                  title={hasOptions ? 'Select options' : added ? 'Added to cart' : 'Add to cart'}
-                  className={`rounded-xl flex items-center justify-center transition-all duration-300 text-white ${compact ? 'w-8 h-8' : 'w-9 h-9'} ${
-                    added
-                      ? 'bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.4)]'
-                      : hasOptions
-                      ? 'bg-dark-800/80 hover:bg-dark-800 dark:bg-white/10 dark:hover:bg-white/20 text-white'
-                      : 'bg-brand-400 hover:bg-brand-500 shadow-amber-glow'
-                  }`}
-                >
-                  {added ? (
-                    <Check size={compact ? 13 : 15} weight="bold" />
-                  ) : hasOptions ? (
-                    <ArrowRight size={compact ? 13 : 14} weight="bold" />
-                  ) : (
-                    <ShoppingCart size={compact ? 13 : 14} weight="duotone" />
-                  )}
-                </motion.button>
-              </div>
+          <div className="mt-auto pt-1 flex flex-wrap items-baseline gap-x-1.5 min-w-0">
+            <span className={`font-bold truncate ${onFlashSale ? 'text-rose-600 dark:text-rose-400' : 'text-dark-800 dark:text-white'} ${compact ? 'text-[13px]' : 'text-sm sm:text-[15px]'}`}>
+              {priceRange.hasRange && !onFlashSale ? `From ${formatPrice(priceRange.minPrice)}` : formatPrice(displayPrice)}
+            </span>
+            {strikePrice && !(priceRange.hasRange && !onFlashSale) && (
+              <del className="discount-strike text-dark-800/40 dark:text-white/35 truncate text-[11px] sm:text-xs">
+                {formatPrice(strikePrice)}
+              </del>
             )}
+            {product.rating ? (
+              <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] text-dark-800/50 dark:text-white/50 ml-auto">
+                <Star size={10} weight="fill" className="text-amber-400" />{product.rating}
+              </span>
+            ) : null}
           </div>
-
-          {/* Mobile add-to-cart / select options */}
-          {!isOutOfStock && (
-            <div className="flex sm:hidden mt-2">
-              <motion.button
-                whileTap={{ scale: 0.95 }}
-                onClick={handleActionClick}
-                aria-label={hasOptions ? 'Select options' : added ? 'Added to cart' : 'Add to cart'}
-                className={`w-full rounded-lg flex items-center justify-center gap-1.5 transition-all duration-300 text-white font-semibold text-xs ${compact ? 'h-7' : 'h-8'} ${
-                  added
-                    ? 'bg-emerald-500'
-                    : hasOptions
-                    ? 'bg-dark-800/80 active:bg-dark-800 dark:bg-white/10 dark:active:bg-white/20 text-white'
-                    : 'bg-brand-400 hover:bg-brand-500 active:bg-brand-600'
-                }`}
-              >
-                {added ? (
-                  <><Check size={12} weight="bold" /><span>Added!</span></>
-                ) : hasOptions ? (
-                  <><span>Select options</span><ArrowRight size={11} weight="bold" /></>
-                ) : (
-                  <><ShoppingCart size={12} weight="duotone" /><span>Add to cart</span></>
-                )}
-              </motion.button>
-            </div>
-          )}
         </div>
       </Link>
     </motion.div>

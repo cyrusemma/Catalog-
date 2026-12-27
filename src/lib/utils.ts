@@ -17,7 +17,13 @@ export function getCurrencySymbol(code: string): string {
 export function formatPrice(amount: number | null | undefined, currency = 'GHS'): string {
   // Old or hand-edited rows can hold null or a numeric string; never crash on them.
   const value = Number(amount)
-  return `${getCurrencySymbol(currency)} ${(Number.isFinite(value) ? value : 0).toFixed(2)}`
+  return `${getCurrencySymbol(currency)} ${moneyAmount(Number.isFinite(value) ? value : 0)}`
+}
+
+/** 160 → "160", 4.5 → "4.50". Whole prices read faster without ".00". */
+export function moneyAmount(value: number): string {
+  const fixed = value.toFixed(2)
+  return fixed.endsWith('.00') ? fixed.slice(0, -3) : fixed
 }
 
 type FlashSaleFields = Pick<Product, 'selling_price' | 'flash_sale_price' | 'flash_sale_ends_at'>
