@@ -33,6 +33,8 @@ import { useCurrencyFormatter } from '../../hooks/useCurrencyFormatter'
 import { useMerchantScope } from '../../hooks/useMerchantScope'
 import { useManagedStore } from '../../store/managedStoreStore'
 import ManagingBanner from '../../components/admin/ManagingBanner'
+import { normalizeDesign } from '../../storefront/design'
+import { findSampleText, isDefaultTagline } from '../../storefront/sampleText'
 
 interface MerchantStore {
   id: string
@@ -323,6 +325,31 @@ export default function MerchantDashboard() {
           </span>
           <ArrowRight size={18} className="text-dark-800/40 dark:text-white/40 flex-shrink-0" />
         </Link>
+
+        {/* Template sample words still showing on the live shop */}
+        {(() => {
+          const left = findSampleText(normalizeDesign(store.design)).length + (isDefaultTagline(store.tagline) ? 1 : 0)
+          if (left === 0) return null
+          return (
+            <Link
+              to="/merchant/design"
+              className="flex items-center gap-4 rounded-2xl border border-amber-300 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-400/10 p-4 hover:border-amber-400 transition-colors"
+            >
+              <span className="w-11 h-11 rounded-xl bg-amber-400/20 text-amber-700 dark:text-amber-300 flex items-center justify-center flex-shrink-0">
+                <Warning size={22} weight="fill" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block font-semibold text-dark-800 dark:text-white">
+                  {left} sample {left === 1 ? 'line is' : 'lines are'} still on your shop
+                </span>
+                <span className="block text-sm text-dark-800/65 dark:text-white/60">
+                  Your template came with example words. Customers see them, so swap them for your own.
+                </span>
+              </span>
+              <ArrowRight size={18} className="text-dark-800/40 dark:text-white/40 flex-shrink-0" />
+            </Link>
+          )
+        })()}
 
         {/* Onboarding Empty State */}
         {!productsLoading && (!products || products.length === 0) && (

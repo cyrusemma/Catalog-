@@ -60,6 +60,8 @@ export interface DesignOptions {
   blurIn: boolean
   /** Shape of product photos; empty = the template's own. */
   photoShape?: PhotoShape
+  /** Sample lines the merchant said fit their shop, so the editor stops flagging them. */
+  keptText?: string[]
 }
 
 export type PhotoShape = '' | 'square' | 'tall' | 'portrait' | 'wide'
@@ -455,6 +457,7 @@ function normalizeOptions(raw: unknown): DesignOptions {
     glass: bool('glass'), blur: num('blur', 40), tint: num('tint', 100),
     springBar: bool('springBar'), parallax: bool('parallax'), blurIn: bool('blurIn'),
     photoShape: typeof o.photoShape === 'string' && o.photoShape in PHOTO_SHAPES ? (o.photoShape as PhotoShape) : '',
+    ...(Array.isArray(o.keptText) ? { keptText: o.keptText.filter((x): x is string => typeof x === 'string').slice(0, 100) } : {}),
   }
 }
 
