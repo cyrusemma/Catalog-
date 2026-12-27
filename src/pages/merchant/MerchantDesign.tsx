@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
   CaretLeft, ArrowSquareOut, ArrowUp, ArrowDown, Eye, EyeSlash, CaretDown, Trash, Plus, Check, Sun, Moon, CircleNotch, Info, DeviceMobile, Desktop,
-  MagicWand, ArrowCounterClockwise, ArrowClockwise, Copy,
+  MagicWand, ArrowCounterClockwise, ArrowClockwise, Copy, WarningCircle,
 } from '@phosphor-icons/react'
 import { supabase } from '../../lib/supabase'
 import { useMerchantScope } from '../../hooks/useMerchantScope'
@@ -23,6 +23,7 @@ import {
   normalizeDesign, suggestTemplate, type Section, type SectionProps, type SectionType, type StoreDesign, type TemplateId,
 } from '../../storefront/design'
 import { COLOR_THEMES, FONT_PAIRS, PAGE_LAYOUTS, applyLayout, businessFromCategory, getBusiness, sectionFor, samplesFor } from '../../storefront/presets'
+import { findSampleText, isDefaultTagline } from '../../storefront/sampleText'
 import type { Product } from '../../types'
 
 const ACCENT_PRESETS = ['#E8601C', '#B83A1E', '#8E6B38', '#D3263A', '#B4507A', '#2459D8', '#0F8A6A', '#6B4BC8']
@@ -304,6 +305,7 @@ export default function MerchantDesign() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const sampleHits = useMemo(() => findSampleText(draft), [draft])
   if (scope.adminWithoutStore) return <Navigate to="/admin/approvals" replace />
 
   if (isLoading || !draft || !store || !info) {
@@ -352,6 +354,14 @@ export default function MerchantDesign() {
     setOpen(copy.id)
   }
 
+  // Template sample text still on the page (and the old default tagline).
+  const taglineIsDefault = isDefaultTagline(info?.tagline)
+  const editSection = (id: string) => {
+    setOpen(id)
+    setMobileTab('edit')
+    window.setTimeout(() => document.getElementById(`edit-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+
   const save = async (next?: { design: StoreDesign; info: NonNullable<typeof info> }) => {
     const design = next?.design ?? draft
     const details0 = next?.info ?? info
@@ -379,6 +389,10 @@ export default function MerchantDesign() {
     toast.success(next ? 'Your shop is live with its new design.' : 'Design saved. Your shop is updated.', {
       action: { label: 'View shop', onClick: () => window.open(`/s/${store.slug}`, '_blank', 'noopener') },
     })
+    const left = findSampleText(design).length + (isDefaultTagline(details0.tagline) ? 1 : 0)
+    if (left > 0) {
+      toast.warning(`${left} sample ${left === 1 ? 'line is' : 'lines are'} still on your page. Look for “Sample words” at the top of the editor.`, { duration: 8000 })
+    }
   }
 
   const applyGuide = async (design: StoreDesign, logo: string, publish: boolean) => {
@@ -508,6 +522,43 @@ export default function MerchantDesign() {
               <Field label="Shop name"><input className={field} value={info.name} onChange={e => setInfo({ ...info, name: e.target.value })} /></Field>
               <Field label="One line about your shop"><input className={field} value={info.tagline} placeholder="What you sell, in one line" onChange={e => setInfo({ ...info, tagline: e.target.value })} /></Field>
             </section>
+
+            {(sampleHits.length > 0 || taglineIsDefault) && (
+              <section className="rounded-2xl border border-amber-300 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-400/10 p-4" aria-live="polite">
+                <h2 className="font-semibold flex items-center gap-2">
+                  <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
+                  Sample words still on your page
+                </h2>
+                <p className="mt-1 text-sm text-dark-800/70 dark:text-white/65">
+                  These came with the template. Customers see them, so change any that don’t describe your shop.
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {taglineIsDefault && (
+                    <li className="rounded-xl bg-white dark:bg-dark-800 p-3">
+                      <p className="text-xs font-medium text-dark-800/55 dark:text-white/50">One line about your shop</p>
+                      <p className="text-sm mt-0.5 line-clamp-2">“{info.tagline}”</p>
+                      <button type="button" onClick={() => setInfo({ ...info, tagline: '' })} className="mt-2 h-9 px-3 rounded-lg bg-dark-800 text-white dark:bg-white dark:text-dark-800 text-xs font-semibold">
+                        Clear it and write your own
+                      </button>
+                    </li>
+                  )}
+                  {sampleHits.map(hit => (
+                    <li key={`${hit.sectionId}-${hit.text}`} className="rounded-xl bg-white dark:bg-dark-800 p-3">
+                      <p className="text-xs font-medium text-dark-800/55 dark:text-white/50">{hit.sectionLabel}</p>
+                      <p className="text-sm mt-0.5 line-clamp-2">“{hit.text}”</p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button type="button" onClick={() => editSection(hit.sectionId)} className="h-9 px-3 rounded-lg bg-dark-800 text-white dark:bg-white dark:text-dark-800 text-xs font-semibold">
+                          Change it
+                        </button>
+                        <button type="button" onClick={() => setOption({ keptText: [...(draft.options?.keptText ?? []), hit.text] })} className="h-9 px-3 rounded-lg border border-dark-800/20 dark:border-white/20 text-xs font-medium">
+                          It fits my shop
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {showingSamples && (
               <section className="rounded-2xl bg-cream-100 dark:bg-white/5 p-4">
