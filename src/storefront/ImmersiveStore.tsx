@@ -3,6 +3,7 @@
  * After dark styles. Same data, sections and editor as the classic StorePage.
  */
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { sizedImage } from '../lib/imageSize'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, MagnifyingGlass, Plus, Sparkle, WhatsappLogo } from '@phosphor-icons/react'
 import Image from '../components/ui/Image'
@@ -41,7 +42,7 @@ export function Card({ ctx, product }: { ctx: Ctx; product: Product }) {
   const { t } = ctx
   const img = product.images?.[0]
   const out = soldOut(product)
-  const photo = img ? <Image src={img} alt={product.title} className={`w-full h-full ${cover} ${out ? 'opacity-60' : ''}`} /> : null
+  const photo = img ? <Image src={img} sizes="(min-width: 1024px) 25vw, 50vw" alt={product.title} className={`w-full h-full ${cover} ${out ? 'opacity-60' : ''}`} /> : null
   const link = { to: productPath(ctx, product), preview: ctx.preview }
   const display = { fontFamily: 'var(--sf-display)' }
 
@@ -103,7 +104,7 @@ function ServiceRow({ ctx, product }: { ctx: Ctx; product: Product }) {
   const desc = stripHtml(product.description)
   return (
     <article className="g-card p-3 flex items-center gap-3.5" style={{ borderRadius: 'var(--sf-radius)' }}>
-      {product.images?.[0] && <img src={product.images[0]} alt="" loading="lazy" className="w-16 h-16 rounded-[14px] object-cover flex-shrink-0" />}
+      {product.images?.[0] && <img src={sizedImage(product.images[0], 200)} alt="" loading="lazy" className="w-16 h-16 rounded-[14px] object-cover flex-shrink-0" />}
       <Go {...link} className="block min-w-0 flex-1">
         <h3 className="font-semibold leading-snug">{product.title}</h3>
         {desc && <p className="mt-0.5 text-xs text-[var(--sf-muted)] line-clamp-2">{desc}</p>}

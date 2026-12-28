@@ -49,6 +49,10 @@ export default defineConfig({
         // was on (the manualChunks default) the charts group pulled React and
         // friends into itself, so every shopper page downloaded the 520 KB
         // charting library that only the admin dashboard uses.
+        // There is deliberately no catch-all "vendor" or icon group: those put
+        // every icon the whole site uses (admin pages included) into one file
+        // that every shopper downloaded. Without them each page carries only
+        // its own icons, cutting the home page's code by about a third.
         codeSplitting: {
           includeDependenciesRecursively: false,
           groups: [
@@ -59,9 +63,6 @@ export default defineConfig({
             { name: 'motion', test: /[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/, priority: 90 },
             { name: 'charts', test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|@reduxjs|redux|react-redux|reselect|immer|es-toolkit|decimal\.js-light)[\\/]/, priority: 80 },
             { name: 'quill', test: /[\\/]node_modules[\\/](react-quill|quill|parchment)[\\/]/, priority: 80 },
-            { name: 'phosphor', test: /[\\/]node_modules[\\/]@phosphor-icons[\\/]/, priority: 80 },
-            { name: 'icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]/, priority: 80 },
-            { name: 'vendor', test: /[\\/]node_modules[\\/]/, priority: 10 },
           ],
         },
       },

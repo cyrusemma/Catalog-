@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { sizedImage } from '../lib/imageSize'
 import {
   Images,
   MagnifyingGlass,
@@ -191,6 +192,10 @@ export default function Home() {
     return list
   }, [allProducts, featured, newProducts])
 
+  // The first product grid on the page loads its photos straight away.
+  const firstGrid = followedProducts && followedProducts.length > 0 ? 'followed'
+    : newProducts && newProducts.length > 0 ? 'new' : 'featured'
+
   if (featuredLoading || newProductsLoading) {
     return <ShopLoader />
   }
@@ -319,7 +324,7 @@ export default function Home() {
                             <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-dark-800/5 dark:bg-white/5">
                               {thumb ? (
                                 <img
-                                  src={thumb}
+                                  src={sizedImage(thumb, 96)}
                                   alt=""
                                   loading="lazy"
                                   className="h-full w-full object-cover"
@@ -394,7 +399,7 @@ export default function Home() {
                           {category.name.charAt(0).toUpperCase()}
                         </span>
                         {photo && (
-                          <img src={photo} alt="" loading="lazy" className="relative w-full h-full object-cover" onError={e => { e.currentTarget.style.display = 'none' }} />
+                          <img src={sizedImage(photo, 200)} alt="" loading="lazy" className="relative w-full h-full object-cover" onError={e => { e.currentTarget.style.display = 'none' }} />
                         )}
                       </span>
                     </span>
@@ -432,7 +437,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
               {(followedProducts as any[]).slice(0, 10).map((p, i) => (
-                <ProductCard key={p.id} product={p} index={i} />
+                <ProductCard key={p.id} product={p} index={i} priority={firstGrid === 'followed' && i < 4} />
               ))}
             </div>
           </div>
@@ -464,7 +469,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
               {newProducts.slice(0, 10).map((p, i) => (
-                <ProductCard key={p.id} product={p} index={i} />
+                <ProductCard key={p.id} product={p} index={i} priority={firstGrid === 'new' && i < 4} />
               ))}
             </div>
           </div>
@@ -515,7 +520,7 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
               {featured.slice(0, 10).map((p, i) => (
-                <ProductCard key={p.id} product={p} index={i} />
+                <ProductCard key={p.id} product={p} index={i} priority={firstGrid === 'featured' && i < 4} />
               ))}
             </div>
           </div>
@@ -615,7 +620,7 @@ export default function Home() {
                         className={`relative w-20 sm:w-32 lg:w-36 aspect-[3/4] rounded-xl sm:rounded-2xl overflow-hidden shadow-xl border-2 border-white dark:border-dark-800 transform transition-all duration-300 hover:scale-110 hover:z-20 hover:rotate-0 hover:shadow-2xl ${rotations[i] || ''}`}
                       >
                         <img
-                          src={src}
+                          src={sizedImage(src, 400)}
                           alt={`Lookbook curation ${i + 1}`}
                           loading="lazy"
                           className="w-full h-full object-cover"

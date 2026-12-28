@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { sizedImage } from '../../lib/imageSize'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import {
   MagnifyingGlass,
@@ -363,7 +364,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                               className="flex items-center gap-3 p-2.5 rounded-2xl bg-cream-50/70 dark:bg-white/5 hover:bg-brand-400/10 dark:hover:bg-brand-400/20 border border-cream-200/70 dark:border-white/5 hover:border-brand-400/30 cursor-pointer transition-all group"
                             >
                               <img
-                                src={p.images?.[0] || 'https://placehold.co/48x48/f3f4f6/9ca3af?text=?'}
+                                src={sizedImage(p.images?.[0], 96) || 'https://placehold.co/48x48/f3f4f6/9ca3af?text=?'}
                                 alt=""
                                 className="w-12 h-12 rounded-xl object-cover bg-cream-100 dark:bg-dark-700 flex-shrink-0 border border-cream-200 dark:border-white/5"
                               />

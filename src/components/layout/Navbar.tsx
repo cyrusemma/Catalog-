@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { sizedImage } from '../../lib/imageSize'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ShoppingCart, Storefront, UserCircle, SquaresFour, MagnifyingGlass, X, Tag, ArrowRight, ArrowUpRight, CaretRight, List, House, Images, Heart, Package, CellSignalFull, Question, Info, ChatCircle, type Icon } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
@@ -460,7 +461,7 @@ export default function Navbar() {
                               className="w-full p-2 rounded-xl hover:bg-cream-100/60 dark:hover:bg-white/5 flex items-center gap-2.5 transition-colors text-left group"
                             >
                               <img
-                                src={p.images?.[0] || 'https://placehold.co/40x40/f3f4f6/9ca3af?text=?'}
+                                src={sizedImage(p.images?.[0], 96) || 'https://placehold.co/40x40/f3f4f6/9ca3af?text=?'}
                                 alt={p.title}
                                 className="w-10 h-10 rounded-lg object-cover bg-gray-100 dark:bg-dark-800 flex-shrink-0 border border-gray-100 dark:border-white/5"
                               />
@@ -533,7 +534,7 @@ export default function Navbar() {
                 <Link to="/" className="flex items-center gap-2 group min-w-0">
                   {settings.logo_url ? (
                     <img
-                      src={settings.logo_url}
+                      src={sizedImage(settings.logo_url, 96)}
                       alt={settings.store_name}
                       className="w-8 h-8 flex-shrink-0 object-contain rounded-xl bg-white/5"
                     />
@@ -640,7 +641,7 @@ export default function Navbar() {
                             className="w-full p-2 rounded-xl hover:bg-cream-100/60 dark:hover:bg-white/5 flex items-center gap-2.5 transition-colors text-left group"
                           >
                             <img
-                              src={p.images?.[0] || 'https://placehold.co/40x40/f3f4f6/9ca3af?text=?'}
+                              src={sizedImage(p.images?.[0], 96) || 'https://placehold.co/40x40/f3f4f6/9ca3af?text=?'}
                               alt={p.title}
                               className="w-10 h-10 rounded-lg object-cover bg-gray-100 dark:bg-dark-800 flex-shrink-0 border border-gray-100 dark:border-white/5"
                             />
@@ -767,7 +768,7 @@ export default function Navbar() {
                           return (
                             <div key={item.product.id} className="py-2.5 flex gap-2.5 items-center">
                               <img
-                                src={item.product.images?.[0] || 'https://placehold.co/40x40/f3f4f6/9ca3af?text=?'}
+                                src={sizedImage(item.product.images?.[0], 96) || 'https://placehold.co/40x40/f3f4f6/9ca3af?text=?'}
                                 alt=""
                                 className="w-10 h-10 rounded-lg object-cover bg-gray-100 flex-shrink-0 border border-gray-100 dark:border-white/5"
                               />
@@ -807,7 +808,7 @@ export default function Navbar() {
                   className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center bg-gradient-to-br from-brand-400 to-brand-500 text-white text-[10px] font-bold ring-1 ring-brand-400/30 hover:ring-brand-400/60 transition-shadow ml-1"
                 >
                   {profile.avatar_url ? (
-                    <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+                    <img src={sizedImage(profile.avatar_url, 96)} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <span>{initials}</span>
                   )}

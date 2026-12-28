@@ -4,6 +4,7 @@
  * merchant's "Design your shop" editor (preview = true makes links inert).
  */
 import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { sizedImage } from '../lib/imageSize'
 import { Link } from 'react-router-dom'
 import { MagnifyingGlass, WhatsappLogo, InstagramLogo, TiktokLogo, FacebookLogo, Clock, Truck, Receipt, MapPin, Plus, Minus, CalendarCheck } from '@phosphor-icons/react'
 import Image from '../components/ui/Image'
@@ -324,7 +325,7 @@ function ProductTile({ ctx, product }: { ctx: Ctx; product: Product }) {
   )
   const img = (
     <div className="relative overflow-hidden bg-[var(--sf-surface)]" style={{ aspectRatio: t.imageRatio, borderRadius: t.products === 'lookbook' ? 0 : 'var(--sf-radius)' }}>
-      {image ? <Image src={image} alt={product.title} className={`w-full h-full object-cover ${soldOut(product) ? 'opacity-60' : ''}`} /> : null}
+      {image ? <Image src={image} sizes="(min-width: 1024px) 25vw, 50vw" alt={product.title} className={`w-full h-full object-cover ${soldOut(product) ? 'opacity-60' : ''}`} /> : null}
       {badge}
     </div>
   )
@@ -353,7 +354,7 @@ function ProductTile({ ctx, product }: { ctx: Ctx; product: Product }) {
     return (
       <ProductLink ctx={ctx} product={product} className="block bg-[var(--sf-surface)] border border-[var(--sf-border)] overflow-hidden" style={{ borderRadius: 'var(--sf-radius)' }}>
         <div className="relative bg-[var(--sf-bg)]" style={{ aspectRatio: '1 / 1' }}>
-          {image && <Image src={image} alt={product.title} className={`w-full h-full object-cover ${soldOut(product) ? 'opacity-60' : ''}`} />}
+          {image && <Image src={image} sizes="(min-width: 1024px) 25vw, 50vw" alt={product.title} className={`w-full h-full object-cover ${soldOut(product) ? 'opacity-60' : ''}`} />}
           {badge}
         </div>
         <div className="p-3">
@@ -400,7 +401,7 @@ function MenuList({ ctx, products }: { ctx: Ctx; products: Product[] }) {
               <li key={p.id}>
                 <ProductLink ctx={ctx} product={p} className={`flex gap-4 py-4 ${soldOut(p) ? 'opacity-55' : ''}`}>
                   {p.images?.[0] && (
-                    <img src={p.images[0]} alt="" loading="lazy" className="w-16 h-16 object-cover flex-shrink-0" style={{ borderRadius: 'var(--sf-radius)' }} />
+                    <img src={sizedImage(p.images[0], 200)} alt="" loading="lazy" className="w-16 h-16 object-cover flex-shrink-0" style={{ borderRadius: 'var(--sf-radius)' }} />
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
@@ -433,7 +434,7 @@ function ServiceList({ ctx, products }: { ctx: Ctx; products: Product[] }) {
           <li key={p.id} className="flex gap-4 p-4 bg-[var(--sf-surface)] border border-[var(--sf-border)]" style={{ borderRadius: 'var(--sf-radius)' }}>
             {p.images?.[0] && (
               <ProductLink ctx={ctx} product={p} className="flex-shrink-0">
-                <img src={p.images[0]} alt="" loading="lazy" className="w-20 h-20 object-cover" style={{ borderRadius: 'calc(var(--sf-radius) * 0.6)' }} />
+                <img src={sizedImage(p.images[0], 200)} alt="" loading="lazy" className="w-20 h-20 object-cover" style={{ borderRadius: 'calc(var(--sf-radius) * 0.6)' }} />
               </ProductLink>
             )}
             <div className="min-w-0 flex-1 flex flex-col">
@@ -607,7 +608,7 @@ export function Banner({ ctx, section }: { ctx: Ctx; section: Section }) {
   return (
     <section className="pt-14 px-4 max-w-6xl mx-auto">
       <div className={`relative overflow-hidden flex items-end min-h-[300px] sm:min-h-[380px] ${img ? 'text-white' : 'bg-[var(--sf-accent)] text-[var(--sf-accent-ink)]'}`} style={{ borderRadius: 'var(--sf-radius)' }}>
-        {img && <img src={img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+        {img && <img src={sizedImage(img, 1280)} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
         {img && <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />}
         <div className="relative p-6 sm:p-9 max-w-xl">
           {title && <Heading ctx={ctx} className="text-3xl sm:text-4xl leading-tight whitespace-pre-line">{title}</Heading>}
@@ -629,7 +630,7 @@ export function Gallery({ ctx, section }: { ctx: Ctx; section: Section }) {
       {section.props.title && <Heading ctx={ctx} className="text-3xl sm:text-4xl mb-5">{section.props.title}</Heading>}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {images.map((src, i) => (
-          <img key={src + i} src={src} alt="" loading="lazy" className={`w-full aspect-square object-cover ${images.length % 2 && i === 0 ? 'col-span-2 sm:col-span-1 max-sm:aspect-[16/10]' : ''}`} style={{ borderRadius: 'var(--sf-radius)' }} />
+          <img key={src + i} src={sizedImage(src, 640)} alt="" loading="lazy" className={`w-full aspect-square object-cover ${images.length % 2 && i === 0 ? 'col-span-2 sm:col-span-1 max-sm:aspect-[16/10]' : ''}`} style={{ borderRadius: 'var(--sf-radius)' }} />
         ))}
       </div>
     </section>

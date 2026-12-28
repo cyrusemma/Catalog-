@@ -922,7 +922,7 @@ export default function Shop() {
       {/* Netflix-style Category Rows (Shown only on root /shop without search or filters) */}
       {!isLoading && !productsIsError && showRowsView && (
         <div className="space-y-8 sm:space-y-12">
-          {[...productsByCategory.entries()].map(([catId, { name, products: prods }]) => {
+          {[...productsByCategory.entries()].map(([catId, { name, products: prods }], row) => {
             const parent = categoryTree?.find(c => c.id === catId)
             const targetSlug = parent?.slug || (catId !== 'other' ? catId : null)
 
@@ -949,7 +949,7 @@ export default function Shop() {
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
                   {prods.slice(0, PRODUCT_CHUNK_SIZE).map((p, i) => (
-                    <ProductCard key={p.id} product={p} index={i} compact={layout === 'compact'} />
+                    <ProductCard key={p.id} product={p} index={i} compact={layout === 'compact'} priority={row === 0 && i < 4} />
                   ))}
                 </div>
               </section>
@@ -968,7 +968,7 @@ export default function Shop() {
               const spanClass = featured ? 'col-span-2 row-span-2' : ''
               return (
                 <div key={p.id} className={spanClass}>
-                  <ProductCard product={p} index={i} compact={layout === 'compact'} />
+                  <ProductCard product={p} index={i} compact={layout === 'compact'} priority={i < 4} />
                 </div>
               )
             })}
