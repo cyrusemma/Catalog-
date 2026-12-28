@@ -33,7 +33,7 @@ export default function Home() {
     '@context': 'https://schema.org',
     '@type': 'Store',
     name: storeName,
-    description: storeTagline,
+    description: 'Online marketplace for independent sellers in Ghana. Order on WhatsApp; sellers open their own shop for free.',
     url: typeof window !== 'undefined' ? window.location.origin : 'https://ccatalog.store',
     telephone: settings.whatsapp_number || undefined,
     currenciesAccepted: settings.currency || 'GHS',
@@ -203,11 +203,11 @@ export default function Home() {
   return (
     <main className="flex-1 pb-20 sm:pb-0">
       <SEOHead
-        title={storeName}
-        description={storeTagline}
+        title="Catalog: shop local stores in Ghana and order on WhatsApp"
+        description="Shop fashion, electronics, beauty and more from independent sellers in Ghana. Add to your cart, then send your order straight to the seller on WhatsApp. Sellers can open their own online shop for free."
         schemaData={storeSchema}
       />
-      <h1 className="sr-only">{storeName} — {storeTagline}</h1>
+      <h1 className="sr-only">Catalog: shop local stores in Ghana and order on WhatsApp</h1>
 
       <motion.section
         initial={reduceMotion ? false : { opacity: 0, y: 8 }}
