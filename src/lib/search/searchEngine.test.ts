@@ -147,6 +147,15 @@ function runTests() {
     throw new Error('Category search failed!')
   }
 
+  // 4f. Words out of order must beat a fuzzy or partial match
+  for (const [query, id] of [['pro iphone', '1'], ['smartphones samsung', '3']]) {
+    const results = engine.searchWithScores(query)
+    console.log(`\nQuery "${query}":`, results.map(r => `${r.product.title} (Tier ${r.matchTier}, Score ${r.score})`))
+    if (results[0]?.product.id !== id) {
+      throw new Error(`Word order changed the top result for "${query}"!`)
+    }
+  }
+
   // 5. Suggestions
   console.log('\n[5] Testing Suggestions')
   const suggestions = engine.getSuggestions('iph')

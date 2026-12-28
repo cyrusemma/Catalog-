@@ -348,33 +348,43 @@ export class ProductSearchEngine {
 
     // Individual Token Matching & Feature/Description scoring
     let allTokensMatched = true
+    let allInTitle = true
+    let allInTitleBrandOrCategory = true
     let tokenMatchesCount = 0
 
     for (const token of queryTokens) {
       let tokenMatched = false
+      let strongMatch = false
 
       // Title token match
       if (data.titleTokens.some(t => t.startsWith(token))) {
         score += 80
         tokenMatched = true
+        strongMatch = true
         matchedTerms.push(token)
       } else if (data.titleTokens.some(t => t.includes(token))) {
         score += 40
         tokenMatched = true
+        strongMatch = true
         matchedTerms.push(token)
+      } else {
+        allInTitle = false
       }
 
       // Brand token match
       if (data.brandTokens.some(t => t.startsWith(token))) {
         score += 60
         tokenMatched = true
+        strongMatch = true
       }
 
       // Category token match
       if (data.categoryTokens.some(t => t.startsWith(token))) {
         score += 45
         tokenMatched = true
+        strongMatch = true
       }
+      if (!strongMatch) allInTitleBrandOrCategory = false
 
       // 7. Key features & Specs match
       if (featureTokens.some(t => t.startsWith(token))) {
@@ -395,6 +405,15 @@ export class ProductSearchEngine {
       } else {
         allTokensMatched = false
       }
+    }
+
+    // The phrase checks above need the words in order. "pro iphone" should still
+    // find "iPhone 15 Pro", so every word matching counts as a real match too.
+    // Exact phrases stay on top of the same tier because they score higher.
+    if (allInTitle) {
+      matchTier = Math.min(matchTier, 3)
+    } else if (allInTitleBrandOrCategory) {
+      matchTier = Math.min(matchTier, 6)
     }
 
     // Bonus for matching all query tokens

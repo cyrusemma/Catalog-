@@ -1,3 +1,4 @@
+import { toWhatsAppNumber } from './lib/utils'
 import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, Link, useParams } from 'react-router-dom'
 
@@ -313,7 +314,7 @@ function StorefrontLayout({ children }: { children: React.ReactNode }) {
             {settings.whatsapp_number && (
               <div className="pt-2">
                 <a
-                  href={`https://wa.me/${settings.whatsapp_number.replace(/\D/g, '')}?text=${encodeURIComponent("Hello, I am inquiring about store reopening.")}`}
+                  href={`https://wa.me/${toWhatsAppNumber(settings.whatsapp_number)}?text=${encodeURIComponent("Hello, I am inquiring about store reopening.")}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-sm shadow-lg shadow-[#25D366]/20 transition-all hover:scale-[1.02] active:scale-95"
@@ -646,7 +647,7 @@ function MerchantStorefrontLayout({ children }: { children: React.ReactNode }) {
               <div className="space-y-4 pt-2">
                 {store.whatsapp_number && (
                   <a
-                    href={`https://wa.me/${store.whatsapp_number.replace(/\D/g, '')}`}
+                    href={`https://wa.me/${toWhatsAppNumber(store.whatsapp_number)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-primary w-full justify-center py-3.5 text-sm flex items-center gap-2 rounded-xl"

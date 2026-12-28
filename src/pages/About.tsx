@@ -1,3 +1,4 @@
+import { toWhatsAppNumber } from '../lib/utils'
 import { Link } from 'react-router-dom'
 import { 
   Storefront, 
@@ -265,7 +266,7 @@ export default function About() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <a 
-                  href={`https://wa.me/${whatsappNumber.replace(/\D/g, '')}`} 
+                  href={`https://wa.me/${toWhatsAppNumber(whatsappNumber)}`} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="flex flex-col items-center text-center p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-brand-400/10 hover:border-brand-500 transition-all group"
