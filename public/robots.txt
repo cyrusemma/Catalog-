@@ -40,4 +40,4 @@ Disallow: /merchant/
 Disallow: /account/
 
 # Sitemap location
-Sitemap: https://ccatalog.store/sitemap.xml
+Sitemap: https://www.ccatalog.store/sitemap.xml
