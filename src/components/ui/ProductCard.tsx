@@ -9,14 +9,17 @@ import { activeFlashSalePrice, isNewProduct, getProductPriceRange } from '../../
 import CountdownTimer from './CountdownTimer'
 import type { Product } from '../../types'
 import Image from './Image'
+import { sizedImage, sizedSrcSetW } from '../../lib/imageSize'
 
 interface Props {
   product: Product
   index?: number
   compact?: boolean
+  /** Load the photo straight away (the first row on a page); others wait until scrolled near. */
+  priority?: boolean
 }
 
-function ProductCard({ product, index = 0, compact = false }: Props) {
+function ProductCard({ product, index = 0, compact = false, priority = false }: Props) {
   const location = useLocation()
   const navigate = useNavigate()
   const searchParams = new URLSearchParams(location.search)
@@ -145,7 +148,11 @@ function ProductCard({ product, index = 0, compact = false }: Props) {
         >
           <Image
             key={mediaImages[activeImageIndex]}
-            src={mediaImages[activeImageIndex] || 'https://placehold.co/400x400/1a1008/d4820a?text=No+Image'}
+            src={sizedImage(mediaImages[activeImageIndex], 400) || 'https://placehold.co/400x400/1a1008/d4820a?text=No+Image'}
+            srcSet={sizedSrcSetW(mediaImages[activeImageIndex], [200, 400, 640])}
+            sizes={compact ? '(min-width: 1280px) 16vw, (min-width: 640px) 25vw, 33vw' : '(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw'}
+            priority={priority}
+            fetchPriority={priority ? 'high' : undefined}
             alt={product.title}
             className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${isOutOfStock ? 'opacity-50 grayscale-[30%]' : ''}`}
           />

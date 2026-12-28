@@ -32,8 +32,9 @@ export default async function handler(req, res) {
 
   const { data: product, error } = await supabase
     .from('products')
-    .select('title, images, selling_price, description, category, brand')
+    .select('title, images, selling_price, description, category, brand, stock_status, store:stores(name, slug, approval_status)')
     .eq('id', id)
+    .eq('is_published', true)
     .single()
 
   if (error || !product) {
@@ -54,6 +55,9 @@ export default async function handler(req, res) {
   const image =
     firstImage && isSafeImageUrl(firstImage) ? firstImage : `${siteUrl}/favicon.svg`
   const url = `${siteUrl}/product/${id}`
+  const price = `GH₵ ${product.selling_price}`
+  const inStock = product.stock_status !== 'out_of_stock'
+  const shop = product.store && product.store.approval_status === 'approved' ? product.store : null
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -61,6 +65,7 @@ export default async function handler(req, res) {
     <meta charset="utf-8" />
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}" />
+    <link rel="canonical" href="${esc(url)}" />
 
     <!-- Open Graph (WhatsApp, Facebook, LinkedIn, Telegram) -->
     <meta property="og:type" content="product" />
@@ -94,17 +99,31 @@ export default async function handler(req, res) {
         "@type": "Offer",
         "priceCurrency": "GHS",
         "price": "${esc(product.selling_price)}",
-        "availability": "https://schema.org/InStock",
+        "availability": "${inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'}",
         "url": ${JSON.stringify(url)}
       }
     }
     </script>
 
-    <!-- Real users that somehow land on this endpoint get redirected to the SPA -->
-    <script>window.location.href = ${JSON.stringify(url)};</script>
+    <!-- People who open /api/og/... directly go to the real page. Crawlers
+         reach this HTML at the product's own URL, so they stay and read it. -->
+    <script>if (location.pathname.indexOf('/api/') === 0) location.replace(${JSON.stringify(url)})</script>
   </head>
   <body>
-    <p>Loading product…</p>
+    <!-- A plain copy of the product page for search engines and AI assistants,
+         which read pages without running the site's code. -->
+    <header><a href="${esc(siteUrl)}/">${esc(storeName)}</a> · <a href="${esc(siteUrl)}/shop">Shop all products</a></header>
+    <main>
+      <h1>${esc(product.title)}</h1>
+      <img src="${esc(image)}" alt="${esc(product.title)}" width="600" />
+      <p><strong>${esc(price)}</strong> · ${inStock ? 'In stock' : 'Out of stock'}</p>
+      ${product.brand ? `<p>Brand: ${esc(product.brand)}</p>` : ''}
+      ${product.category ? `<p>Category: ${esc(product.category)}</p>` : ''}
+      ${shop ? `<p>Sold by <a href="${esc(siteUrl)}/s/${esc(encodeURIComponent(shop.slug))}">${esc(shop.name)}</a></p>` : ''}
+      <p>${esc(description)}</p>
+      <p>Add it to your cart on ${esc(storeName)} and send your order to the seller on WhatsApp. Payment and delivery are arranged with the seller.</p>
+      <p><a href="${esc(url)}">View ${esc(product.title)}</a></p>
+    </main>
   </body>
 </html>`
 

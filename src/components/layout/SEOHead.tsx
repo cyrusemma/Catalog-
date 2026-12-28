@@ -28,7 +28,8 @@ export default function SEOHead({
     settings.tagline ||
     'Discover amazing products curated just for you. Shop our premium catalog with exclusive deals and WhatsApp checkout.'
 
-  const pageTitle = title ? (title.includes(storeName) ? title : `${title} | ${storeName}`) : storeName
+  // Titles that already name the site (e.g. "Catalog: ...") get no suffix.
+  const pageTitle = title ? (title.includes(storeName) || /^catalog\b/i.test(title) ? title : `${title} | ${storeName}`) : storeName
   const pageDescription = description || defaultDescription
   const pageImage = image || settings.logo_url || '/apple-touch-icon.png'
   const fullCanonicalUrl =

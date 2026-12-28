@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
+import { sizedImage, sizedSrcSetW } from '../lib/imageSize'
 import { ArrowLeft, ShoppingCart, Star, CheckCircle, XCircle, SmileySad, ShareNetwork, Truck, Lightning, Clock, Heart, Check, Storefront, WhatsappLogo } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -321,7 +322,9 @@ export default function ProductDetail() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25 }}
-                src={images[activeImg]}
+                src={sizedImage(images[activeImg], 960)}
+                srcSet={sizedSrcSetW(images[activeImg], [640, 960, 1280])}
+                sizes="(min-width: 768px) 50vw, 100vw"
                 alt={product.title}
                 className="w-full h-full object-cover"
               />
@@ -355,7 +358,7 @@ export default function ProductDetail() {
                     activeImg === i ? 'border-brand-400 shadow-amber-glow' : 'border-transparent opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <Image src={img} alt="" className="w-full h-full object-cover" />
+                  <Image src={img} sizes="96px" alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>

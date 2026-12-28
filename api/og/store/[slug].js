@@ -32,8 +32,9 @@ export default async function handler(req, res) {
 
   const { data: store, error } = await supabase
     .from('stores')
-    .select('name, tagline, logo_url')
+    .select('id, name, tagline, logo_url, business_category')
     .eq('slug', slug)
+    .eq('approval_status', 'approved')
     .single()
 
   if (error || !store) {
@@ -43,7 +44,17 @@ export default async function handler(req, res) {
   const siteUrl = process.env.VITE_SITE_URL || `https://${req.headers.host}`
 
   const title = store.name || 'Catalog Store'
-  const description = store.tagline || 'Welcome to our store! Shop our latest collection.'
+  const description = store.tagline && !/^discover amazing products/i.test(store.tagline)
+    ? store.tagline
+    : `Shop ${store.name} on Catalog. Browse products and order on WhatsApp.`
+  const { data: products } = await supabase
+    .from('products')
+    .select('id, title, selling_price')
+    .eq('store_id', store.id)
+    .eq('is_published', true)
+    .order('created_at', { ascending: false })
+    .limit(60)
+  const list = products || []
   
   const image = store.logo_url && isSafeImageUrl(store.logo_url) 
     ? store.logo_url 
@@ -57,6 +68,7 @@ export default async function handler(req, res) {
     <meta charset="utf-8" />
     <title>${esc(title)}</title>
     <meta name="description" content="${esc(description)}" />
+    <link rel="canonical" href="${esc(url)}" />
 
     <!-- Open Graph (WhatsApp, Facebook, LinkedIn, Telegram) -->
     <meta property="og:type" content="website" />
@@ -74,11 +86,32 @@ export default async function handler(req, res) {
     <meta name="twitter:description" content="${esc(description)}" />
     <meta name="twitter:image" content="${esc(image)}" />
 
-    <!-- Real users that somehow land on this endpoint get redirected to the SPA -->
-    <script>window.location.href = ${JSON.stringify(url)};</script>
+    <script type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Store',
+      name: title,
+      description,
+      url,
+      image,
+    }).replace(/</g, '\\u003c')}</script>
+
+    <!-- People who open /api/og/... directly go to the real page. Crawlers
+         reach this HTML at the shop's own URL, so they stay and read it. -->
+    <script>if (location.pathname.indexOf('/api/') === 0) location.replace(${JSON.stringify(url)})</script>
   </head>
   <body>
-    <p>Loading store…</p>
+    <!-- A plain copy of the shop page for search engines and AI assistants,
+         which read pages without running the site's code. -->
+    <header><a href="${esc(siteUrl)}/">Catalog</a> · <a href="${esc(siteUrl)}/shop">All products</a></header>
+    <main>
+      <h1>${esc(title)}</h1>
+      <p>${esc(description)}</p>
+      ${store.business_category ? `<p>Sells: ${esc(store.business_category)}</p>` : ''}
+      <p>Order on WhatsApp. Payment and delivery are arranged with the seller.</p>
+      ${list.length
+        ? `<h2>Products</h2><ul>${list.map((p) => `<li><a href="${esc(siteUrl)}/product/${esc(p.id)}">${esc(p.title)}</a> · GH₵ ${esc(p.selling_price)}</li>`).join('')}</ul>`
+        : '<p>This shop has not added products yet.</p>'}
+    </main>
   </body>
 </html>`
 

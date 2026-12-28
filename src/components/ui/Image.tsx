@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import type { ImgHTMLAttributes } from 'react'
 import { ImageSquare } from '@phosphor-icons/react'
+import { sizedImage, sizedSrcSetW } from '../../lib/imageSize'
 
 interface ImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   /** If true, skips lazy loading and intersection observer fading */
@@ -15,8 +16,16 @@ export default function Image({
   className = '', 
   priority = false, 
   fallback,
+  srcSet,
+  sizes,
   ...props 
 }: ImageProps) {
+  // Photos in Supabase storage are fetched at the size they're shown. Without
+  // `sizes`, assume full width; callers with small images pass their own.
+  const autoSrcSet = srcSet ?? sizedSrcSetW(typeof src === 'string' ? src : undefined, [400, 640, 960, 1280])
+  const autoSizes = sizes ?? (autoSrcSet ? '100vw' : undefined)
+  const shownSrc = srcSet ? src : (typeof src === 'string' ? sizedImage(src, 960) || src : src)
+
   const [isLoaded, setIsLoaded] = useState(false)
   const [hasError, setHasError] = useState(false)
 
@@ -35,7 +44,7 @@ export default function Image({
     setIsLoaded(true)
   }
 
-  const imageSrc = hasError && typeof fallback === 'string' ? fallback : src
+  const imageSrc = hasError && typeof fallback === 'string' ? fallback : shownSrc
   const showPlaceholder = hasError && typeof fallback !== 'string'
 
   return (
@@ -53,6 +62,8 @@ export default function Image({
           
           <img
             src={imageSrc}
+            srcSet={hasError ? undefined : autoSrcSet}
+            sizes={hasError ? undefined : autoSizes}
             alt={alt}
             onLoad={handleLoad}
             onError={handleError}
