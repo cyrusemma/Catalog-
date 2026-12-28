@@ -27,7 +27,6 @@ import { DATA_PAGE_PATH } from '../lib/externalLinks'
 export default function Home() {
   const settings = useStoreSettings()
   const storeName = settings.store_name || 'Catalog by Cyrus'
-  const storeTagline = settings.tagline || 'Discover Amazing Products'
 
   const storeSchema = {
     '@context': 'https://schema.org',
