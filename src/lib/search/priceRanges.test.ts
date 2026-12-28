@@ -8,6 +8,7 @@
  * 4. Overlap detection
  */
 
+import { it } from 'vitest'
 import type { PriceRange, Product } from '../../types'
 import { effectivePrice } from '../utils'
 
@@ -119,4 +120,6 @@ function runTests() {
   console.log('\nAll Price Range Tests Passed Successfully! 🎉')
 }
 
-runTests()
+it('price range matching and overlap detection', () => {
+  runTests()
+})

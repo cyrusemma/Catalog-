@@ -1,3 +1,4 @@
+import { it } from 'vitest'
 import { Trie, normalizeSearchText, tokenizeText } from './trie'
 import { damerauLevenshteinDistance, findFuzzyMatches } from './fuzzy'
 import { ProductSearchEngine } from './searchEngine'
@@ -200,4 +201,6 @@ function runTests() {
   console.log('========================================')
 }
 
-runTests()
+it('normalising, fuzzy matching and ranking search results', () => {
+  runTests()
+})

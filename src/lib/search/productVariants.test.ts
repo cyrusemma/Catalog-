@@ -1,3 +1,4 @@
+import { expect, it } from 'vitest'
 import { getProductPriceRange, buildCartWhatsAppMessage } from '../utils'
 import { getCartItemUnitPrice, getCartItemKey } from '../../store/cartStore'
 import { validateProductForm } from '../productValidation'
@@ -58,8 +59,8 @@ export function testProductVariantsSuite() {
   assert(range.hasRange === true, 'Should detect price range')
   assert(range.minPrice === 700, 'Min price should be 700')
   assert(range.maxPrice === 1400, 'Max price should be 1400')
-  assert(range.displayString.includes('700.00'), 'Display string should contain 700')
-  assert(range.displayString.includes('1400.00'), 'Display string should contain 1400')
+  // Whole prices are shown without ".00"
+  assert(range.displayString === 'GH₵ 700 – GH₵ 1400', `Display string should be "GH₵ 700 – GH₵ 1400", got "${range.displayString}"`)
 
   // 2. Fallback when no variants
   const noVariantProduct: Product = {
@@ -121,15 +122,12 @@ export function testProductVariantsSuite() {
     },
   ]
   const msg = buildCartWhatsAppMessage(items, 900, 15, 'GHS')
-  assert(msg.includes('Seagate External Hard Drive (1TB) x1 — GH₵ 900.00'), 'Should format line item')
-  assert(msg.includes('Total: GH₵ 915.00'), 'Should calculate total')
+  assert(msg.includes('Seagate External Hard Drive (1TB) x1 — GH₵ 900'), 'Should format line item')
+  assert(msg.includes('Total: GH₵ 915'), 'Should calculate total')
 
   return true
 }
 
-// Auto-run when executed
-try {
-  testProductVariantsSuite()
-} catch (err) {
-  console.error('Product variants tests failed:', err)
-}
+it('variant prices, cart keys, form checks and the WhatsApp order message', () => {
+  expect(testProductVariantsSuite()).toBe(true)
+})

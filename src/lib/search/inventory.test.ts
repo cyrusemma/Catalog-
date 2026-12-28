@@ -1,3 +1,4 @@
+import { expect, it } from 'vitest'
 import { computeStockStatus } from '../inventory'
 import type { Product } from '../../types'
 
@@ -66,9 +67,6 @@ export function runInventoryTestSuite() {
   return true
 }
 
-// Auto-run verification
-try {
-  runInventoryTestSuite()
-} catch (err) {
-  console.error('Inventory test failed:', err)
-}
+it('stock levels, statuses and restocking', () => {
+  expect(runInventoryTestSuite()).toBe(true)
+})
