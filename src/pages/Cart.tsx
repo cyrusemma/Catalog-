@@ -326,15 +326,11 @@ export default function Cart() {
           setSubmitError("There was an error recording your order. Please try again.")
           return
         }
-      } else if (activeStore?.owner_id) {
-        // Trigger push notification to the merchant
+      } else if (merchantStoreId) {
+        // Tell the shop owner. The server builds the message from the saved
+        // order, so this works for guests and signed-in customers alike.
         supabase.functions.invoke('notify-new-arrival', {
-          body: {
-            user_id: activeStore.owner_id,
-            title: `New Order #${orderIdShort}`,
-            body: `${customerName} just placed an order for ${formatPrice(grandTotal)}.`,
-            click_url: `/admin/orders`
-          }
+          body: { order_id: orderId }
         }).catch(err => console.error('Push error:', err))
       }
     }

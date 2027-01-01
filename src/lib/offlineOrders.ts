@@ -64,6 +64,10 @@ export async function syncOfflineOrders() {
       if (!error || error.code === '23505') {
         removeOfflineOrder(order.id)
         console.log(`Successfully synced offline order ${order.id}`)
+        if (!error && order.payload?.store_id && order.payload?.id) {
+          supabase.functions.invoke('notify-new-arrival', { body: { order_id: order.payload.id } })
+            .catch(err => console.error('Push error:', err))
+        }
       } else {
         console.error(`Failed to sync order ${order.id}`, error)
       }
